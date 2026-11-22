@@ -639,7 +639,7 @@
     }
     function penMove(ev) {
       if (!pd) return;
-      if (!pd.active) { if (Math.abs(ev.clientX - pd.x) > 8 || Math.abs(ev.clientY - pd.y) > 8) { clearTimeout(pd.timer); pd.moved = true; if (typeof ui.pen === 'number') pd = null; } return; }
+      if (!pd.active) { if (Math.abs(ev.clientX - pd.x) > 14 || Math.abs(ev.clientY - pd.y) > 14) { clearTimeout(pd.timer); pd.moved = true; if (typeof ui.pen === 'number') pd = null; } return; }
       const c = caretAt(ev.clientX, ev.clientY); if (!c) return;
       const r = document.createRange(), a = pd.c0, cmp = a.compareBoundaryPoints(Range.START_TO_START, c);
       if (cmp <= 0) { r.setStart(a.startContainer, a.startOffset); r.setEnd(c.startContainer, c.startOffset); } else { r.setStart(c.startContainer, c.startOffset); r.setEnd(a.startContainer, a.startOffset); }
@@ -648,6 +648,7 @@
     function penUp(ev) {
       if (!pd) return; const d = pd; pd = null; clearTimeout(d.timer);
       const cancelled = ev && ev.type === 'pointercancel';
+      if (d.active && cancelled) lshToast('ลากไม่สำเร็จ กดค้างให้นิ่งก่อนแล้วค่อยลาก', 'warn');   // 2.8.2: เดิมเงียบ
       if (d.active) {
         ui.drawing = false; penPreview(null);
         if (!cancelled && d.r && !d.r.collapsed && d.body.isConnected) {

@@ -1414,11 +1414,15 @@
       function bandShift() { return shiftFor(baseKey, bandKey); }
       // เนื้อหาคอร์ดที่สมาชิกเพิ่มเอง: songContent/{id} ในฐานข้อมูลหลัก (ดึงสดทุกครั้ง ถ้าเน็ตไม่ได้ใช้ที่แคชไว้)
       async function loadOwn(id) {
-        try {
+        // 2.8.2: ใช้แคชในเครื่องก่อน (เปิดทันที) แล้วอัปเดตจากเซิร์ฟเวอร์เบื้องหลัง — ครั้งหน้าได้เวอร์ชันล่าสุด · ไม่มีแคช = ดึงสดเหมือนเดิม
+        const fetchNow = async () => {
           const snap = await Promise.race([db.ref('songContent/' + id).once('value'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))]);
           const v = snap.val(); if (!v) throw new Error('notfound');
           cacheSet('own:' + id, v); return v;
-        } catch (e) { const hit = await cacheGet('own:' + id); if (hit) return hit; throw e; }
+        };
+        const hit = await cacheGet('own:' + id);
+        if (hit) { fetchNow().catch(() => {}); return hit; }
+        return await fetchNow();
       }
       function hasOwn(id) { return !!(window.lshChordOwn && window.lshChordOwn.has(String(id))); }
       // 2.8.1: คอร์ดที่แก้เองมาก่อนฐานรองเสมอ — ถ้ารายการในเครื่องยังไม่รู้ ให้ถามเซิร์ฟเวอร์ตรงๆ (จำผลไว้ ไม่ใช่ลบ/ย้ายข้อมูล)
@@ -1426,9 +1430,10 @@
       async function probeOwn(id) {
         id = String(id == null ? '' : id); if (!id || id === '-') return false;
         if (hasOwn(id)) return true;
+        if (window.lshChordOwnReady) return false;   // 2.8.2: รายการจากเซิร์ฟเวอร์โหลดเสร็จแล้ว = เชื่อถือได้ ไม่ต้องถามเพิ่ม (ไม่รอเน็ต)
         if (id in ownProbe) return ownProbe[id];
         try {
-          const sn = await Promise.race([db.ref('songContent/' + id).once('value'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 4000))]);
+          const sn = await Promise.race([db.ref('songContent/' + id).once('value'), new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 1500))]);
           const ok = !!sn.val(); ownProbe[id] = ok;
           if (ok) { (window.lshChordOwn = window.lshChordOwn || new Set()).add(id); try { if (window.lshChordPaint) window.lshChordPaint(); } catch (e) {} }
           return ok;
@@ -2830,7 +2835,7 @@
     const lshSaveSet = (k, s) => { try { localStorage.setItem(k, JSON.stringify(Array.from(s))); } catch (e) {} };
     window.lshChordMarks = lshLoadSet('lsh_chord_marks');
     window.lshChordOwn = lshLoadSet('lsh_chord_own');
-    window.lshChordOwnRefresh = function() { try { fetch(firebaseConfig.databaseURL + '/songContent.json?shallow=true').then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j === 'object') { window.lshChordOwn = new Set(Object.keys(j)); lshSaveSet('lsh_chord_own', window.lshChordOwn); if (window.lshChordPaint) window.lshChordPaint(); } }).catch(() => {}); } catch (e) {} };
+    window.lshChordOwnRefresh = function() { try { fetch(firebaseConfig.databaseURL + '/songContent.json?shallow=true').then(r => r.ok ? r.json() : null).then(j => { if (j && typeof j === 'object') { window.lshChordOwn = new Set(Object.keys(j)); window.lshChordOwnReady = true; lshSaveSet('lsh_chord_own', window.lshChordOwn); if (window.lshChordPaint) window.lshChordPaint(); } }).catch(() => {}); } catch (e) {} };
     window.lshChordOwnRefresh();
     window.lshChordIc = function(id) { return id && (window.lshChordMarks.has(String(id)) || window.lshChordOwn.has(String(id))) ? '<svg class="ic chord-mark" role="img" aria-label="มีคอร์ด"><use href="#i-music"/></svg>' : ''; };
     window.lshChordCls = function(id) { const k = String(id || ''); return k && (window.lshChordMarks.has(k) || window.lshChordOwn.has(k)) ? 'has-chord' : ''; };
@@ -2857,7 +2862,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.8.1';
+    const LSH_APP_VER = '2.8.2';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -2939,14 +2944,35 @@
         document.body.classList.toggle('lsh-noqueue', loaded && noQ);
         if (loaded && noQ) { const id = pageId(); if (id === 'monitor' || id === 'talkback') setActiveNav('live'); }   // ไม่มีคิว = ไม่มีอะไรให้ดู → หน้าโฮม
       }
+      // 2.8.2: โหลดคอร์ดทุกเพลงในคิวเก็บลงเครื่องล่วงหน้า (เงียบๆ ทีละ 2 เพลง) ขึ้นเวทีแล้วเปิดได้ทันที
+      const pf = { done: {}, q: [], run: 0 };
+      function prefetchQueue(q) {
+        const X = window.lshChords && window.lshChords._x; if (!X || !q || !q.songs) return;
+        const arr = Array.isArray(q.songs) ? q.songs : Object.keys(q.songs).map((k) => q.songs[k]);
+        arr.forEach((it) => {
+          if (!it || it.type === 'break' || it.type === 'dummy_start' || it.type === 'dummy_end' || (it.parts && it.parts.length)) return;
+          const k = it.songId ? 's:' + it.songId : (it.chordId ? 'b:' + it.chordId : ''); if (!k || pf.done[k]) return;
+          pf.done[k] = 1; pf.q.push(it);
+        });
+        pump();
+      }
+      function pump() {
+        const X = window.lshChords && window.lshChords._x; if (!X) return;
+        while (pf.run < 2 && pf.q.length) {
+          const it = pf.q.shift(); pf.run++;
+          const p = it.songId ? X.getDoc(it.songId) : X.getDocBk(it.chordId, '', it.title || '');
+          Promise.resolve(p).catch(() => { delete pf.done[it.songId ? 's:' + it.songId : 'b:' + it.chordId]; }).then(() => { pf.run--; setTimeout(pump, 150); });
+        }
+      }
       function bind(r) {
         if (!r || r === room) return;
         try { const ss = JSON.parse(localStorage.getItem('lsh_session') || '{}'); if (ss.userType === 'admin') return; } catch (e) {}
         if (typeof db === 'undefined' || !db || !db.ref) return;
         unbind(); room = r;
         ref = db.ref('rooms/' + r + '/queue');
-        cb = (snap) => { const q = snap.val(); noQ = !(q && (q.quick || (q.songs && Object.keys(q.songs).length))); loaded = true; apply(); };
+        cb = (snap) => { const q = snap.val(); noQ = !(q && (q.quick || (q.songs && Object.keys(q.songs).length))); loaded = true; apply(); try { prefetchQueue(q); } catch (e) {} };
         ref.on('value', cb);
+        setTimeout(() => { try { const X = window.lshChords && window.lshChords._x; if (X) X.chordDb().ref('.info/connected').once('value'); } catch (e) {} }, 2500);   // 2.8.2: อุ่นการเชื่อมต่อฐานข้อมูลรองไว้ก่อน
       }
       function unbind() {
         if (ref && cb) { try { ref.off('value', cb); } catch (e) {} }
