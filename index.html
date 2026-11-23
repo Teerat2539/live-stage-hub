@@ -1542,7 +1542,7 @@
       let ed = null, edHist = [], edSong = null, edId = '', edFrom = null, edInit = '', edInitKey = '', edArm = 0, edT1 = 0, edT2 = 0;
       function edPush() { const t = $('ceText').value; if (edHist[edHist.length - 1] !== t) edHist.push(t); }
       function edPrev() {
-        const secs = parseText($('ceText').value, $('ceFmt').value), k = $('ceKey').value, body = $('cePrev').firstChild;
+        const secs = parseText($('ceText').value, 'cp'), k = $('ceKey').value, body = $('cePrev').firstChild;
         body.innerHTML = secs.length ? sectionsHtml(secs, 0, useFlat(rootIdx(k), isMinor(k))) : '<div class="ch-status">พิมพ์หรือวางคอร์ดทางซ้าย ตัวอย่างจะขึ้นที่นี่</div>';
         body.style.fontSize = Math.min(fs, 22) + 'px';
       }
@@ -1565,7 +1565,7 @@
         ed.classList.add('hidden');
       }
       async function edSave() {
-        const secs = parseText($('ceText').value, $('ceFmt').value);
+        const secs = parseText($('ceText').value, 'cp');
         if (!secs.some(x => x.lines.length)) { lshToast('ยังไม่มีเนื้อหาคอร์ด', 'warn'); return; }
         let by = ''; try { const ss = JSON.parse(localStorage.getItem('lsh_session') || '{}'); by = ss.nickname || ss.username || ''; } catch (e) {}
         const payload = JSON.parse(JSON.stringify({ k: $('ceKey').value || '', s: secs, by: by, at: firebase.database.ServerValue.TIMESTAMP, from: edFrom || null }));
@@ -1609,7 +1609,7 @@
       // ===== 2.10.0 แท็บ "ปรับตำแหน่ง": เลือกคอร์ด → เลื่อนทีละพยางค์ / ทั้งบรรทัด / แตะพยางค์ปลายทาง · เขียนกลับเป็นข้อความ ChordPro ในช่องพิมพ์ =====
       let ps = null;   // { secs, sel:{ln, tok} | null }
       function posOpen() {
-        const secs = parseText($('ceText').value, $('ceFmt').value);
+        const secs = parseText($('ceText').value, 'cp');
         secs.forEach((sec) => (sec.lines || []).forEach((ln) => {
           ln._t = null; const l = ln.l || '';
           const toks = (ln.c || '').split(/[\s|]+/).filter(Boolean).filter(isChordTok);
@@ -1645,7 +1645,7 @@
       function posCommit(ln) {
         ln._t.sort((x, y) => x.a - y.a);
         ln.a = ln._t.map((x) => x.a); ln.c = ln._t.map((x) => x.t).join(' ');
-        $('ceText').value = toChordPro(ps.secs); $('ceFmt').value = 'cp'; edPush();
+        $('ceText').value = toChordPro(ps.secs); edPush();
         posRender(); posInfo();
       }
       const posStops = (ln) => lyUnits(ln.l).map((u) => u.i0).concat([ln.l.length]);
@@ -1679,16 +1679,16 @@
         if (ed) return;
         ed = document.createElement('div'); ed.id = 'lshChordEdit'; ed.className = 'ce-view hidden';
         ed.innerHTML = '<div class="ce-bar"><button id="ceBack" type="button" class="ch-btn" aria-label="ปิด">✕</button><div class="ce-ttl"><div id="ceTitle" class="ch-t1"></div><div id="ceSub" class="ch-t2"></div></div><button id="ceSave" type="button" class="ch-btn ce-save">บันทึก</button></div>' +
-          '<div class="ce-opts"><label>คีย์ของคอร์ด <select id="ceKey"></select></label><label>รูปแบบที่พิมพ์ <select id="ceFmt"><option value="auto">อัตโนมัติ</option><option value="cp">ChordPro [Am]เนื้อ</option><option value="ol">คอร์ดอยู่เหนือเนื้อ</option></select></label></div>' +
+          '<div class="ce-opts"><label>คีย์ของคอร์ด <select id="ceKey"></select></label></div>' +
           '<div class="ce-tabs"><button id="ceTabE" type="button" class="ce-tab on">แก้ไข</button><button id="ceTabP" type="button" class="ce-tab">ตัวอย่าง</button><button id="ceTabO" type="button" class="ce-tab">ปรับตำแหน่ง</button></div>' +
           '<div id="ceTools" class="ce-tools"></div><div id="ceCur" class="ce-cur" hidden></div>' +
-          '<div class="ce-main"><textarea id="ceText" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="วางเนื้อเพลงพร้อมคอร์ดที่นี่&#10;&#10;แบบ ChordPro:&#10;{c: Verse}&#10;[Am]เนื้อเพลง [G]ตรงนี้&#10;&#10;หรือแบบคอร์ดอยู่เหนือเนื้อ:&#10;Verse&#10;Am        G&#10;เนื้อเพลง ตรงนี้"></textarea><div id="cePrev" class="ce-prev"><div class="ch-body"></div></div></div>' +
+          '<div class="ce-main"><textarea id="ceText" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="พิมพ์แบบ ChordPro:&#10;{c: Verse}&#10;[Am]เนื้อเพลง [G]ตรงนี้"></textarea><div id="cePrev" class="ce-prev"><div class="ch-body"></div></div></div>' +
           '<div id="cePos" class="ce-pos"><div class="cp-bar"><span class="cp-grp">คอร์ดนี้ <button type="button" class="ce-tb" data-pm="-1" aria-label="เลื่อนคอร์ดไปหน้า 1 พยางค์">◀</button><button type="button" class="ce-tb" data-pm="1" aria-label="เลื่อนคอร์ดไปหลัง 1 พยางค์">▶</button></span><span class="cp-grp">ทั้งบรรทัด <button type="button" class="ce-tb" data-pl="-1" aria-label="เลื่อนทั้งบรรทัดไปหน้า">⇤</button><button type="button" class="ce-tb" data-pl="1" aria-label="เลื่อนทั้งบรรทัดไปหลัง">⇥</button></span><button type="button" class="ce-tb" data-pu="1">↶ ย้อนกลับ</button></div><div id="cpInfo" class="cp-info"></div><div id="cpBody" class="cp-body"></div></div>';
         document.body.appendChild(ed);
         const $e = (id) => document.getElementById(id);
         $e('ceBack').onclick = () => edClose(false); $e('ceSave').onclick = edSave;
         $e('ceText').addEventListener('input', () => { clearTimeout(edT1); edT1 = setTimeout(edPush, 500); clearTimeout(edT2); edT2 = setTimeout(edPrev, 250); });
-        $e('ceFmt').onchange = edPrev; $e('ceKey').onchange = () => { edTools(); edPrev(); };
+        $e('ceKey').onchange = () => { edTools(); edPrev(); };
         const tabSet = (k) => { ed.classList.toggle('show-p', k === 'P'); ed.classList.toggle('show-pos', k === 'O'); $e('ceTabE').classList.toggle('on', k === 'E'); $e('ceTabP').classList.toggle('on', k === 'P'); $e('ceTabO').classList.toggle('on', k === 'O'); };
         ed._tabSet = tabSet;
         $e('ceTabE').onclick = () => { tabSet('E'); edPrev(); edCaret(); };
@@ -1707,7 +1707,7 @@
         } catch (e) { lshToast('โหลดคอร์ดเดิมไม่ได้ ลองใหม่อีกครั้ง', 'error'); return; }
         $('ceTitle').textContent = edSong.title || ''; $('ceSub').textContent = sub;
         $('ceKey').value = key; if ($('ceKey').value !== key) $('ceKey').value = '';
-        $('ceFmt').value = 'auto'; $('ceText').value = text; edInit = text; edInitKey = $('ceKey').value; edHist = [text]; edArm = 0;
+        $('ceText').value = text; edInit = text; edInitKey = $('ceKey').value; edHist = [text]; edArm = 0;
         ed._tabSet('E'); ps = null;
         edTools(); edPrev(); ed.classList.remove('hidden'); edCaret();
       }
@@ -2995,7 +2995,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.10.0';
+    const LSH_APP_VER = '2.10.1';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
