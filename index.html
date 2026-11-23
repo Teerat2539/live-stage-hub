@@ -507,7 +507,8 @@
           else { const st = rd(); ORDER.forEach((p) => { const n = cardsOf(p).length; if (n && !st[p]) st[p] = { s: 'part', n: 0, t: n }; }); wr(st); } };
         askEl.querySelector('#askGo').onclick = () => done(true); askEl.querySelector('#askSkip').onclick = () => done(false);
       }
-      function auto(page) { setTimeout(() => { try {
+      function auto(page) { return;   // 2.9.0: ไม่เปิดทัวร์อัตโนมัติ — ผู้ใช้กด "วิธีใช้" เอง
+        setTimeout(() => { try {
         if (cur || askEl || !localStorage.getItem('lsh_session')) return;
         const rm = document.getElementById('roomModal'); if (rm && !rm.classList.contains('hidden')) return;
         const ml = document.getElementById('memberLoginModal'); if (ml && !ml.classList.contains('hidden')) return;
@@ -1304,7 +1305,7 @@
     window.lshChords = (function() {
       const CHORD_DB_URL = 'https://live-stage-chords-default-rtdb.asia-southeast1.firebasedatabase.app';
       let cdb = null, root = null, st = 0, baseKey = '', bandKey = '', rec = null, song = null, fs = 20, speed = 1;
-      let cols2 = false, lyr = false, playing = false, raf = 0, lastT = 0, pos = 0, wake = null;
+      let cols2 = false, ncols = 1, full = false, lyr = false, playing = false, raf = 0, lastT = 0, pos = 0, wake = null;
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       const SH = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], FL = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
@@ -1370,7 +1371,7 @@
         $('chKeyNote').textContent = ((bandKey && rootIdx(bandKey) >= 0 && st === bandShift()) ? 'คีย์วง' : (st === 0 ? 'คีย์ต้นฉบับ' : (st > 0 ? '+' : '') + st));
         body.style.fontSize = fs + 'px';
       }
-      function applyMode() { root.classList.toggle('ch-cols2', cols2); $('chCols').textContent = cols2 ? '2 คอลัมน์' : '1 คอลัมน์'; root.classList.toggle('ch-lyr', lyr); $('chMode').textContent = lyr ? 'เนื้ออย่างเดียว' : 'คอร์ด+เนื้อ'; $('chDn').disabled = $('chUp').disabled = $('chBand').disabled = $('chOrig').disabled = lyr; }
+      function applyMode() { ncols = window.lshCols.eff(root.clientWidth || window.innerWidth, fs); cols2 = ncols >= 2; root.classList.toggle('ch-cols2', cols2); root.dataset.nc = ncols; root.classList.toggle('ch-full', full); $('chCols').textContent = ncols + ' คอลัมน์'; $('chFull').textContent = full ? 'ออกจากเต็มจอ' : 'เต็มจอ'; root.classList.toggle('ch-lyr', lyr); $('chMode').textContent = lyr ? 'เนื้ออย่างเดียว' : 'คอร์ด+เนื้อ'; $('chDn').disabled = $('chUp').disabled = $('chBand').disabled = $('chOrig').disabled = lyr; }
       function shiftKeyNow(d) { st = ((st + d + 5) % 12) - 5; if (st < -5) st += 12; render(); }
       function setPlay(on) {
         playing = on; $('chPlay').textContent = on ? '⏸' : '▶';
@@ -1386,23 +1387,25 @@
       function close() { setPlay(false); if (root) { root.classList.add('hidden'); root.removeAttribute('data-fr'); } try { if (wake) wake.release(); } catch (e) {} wake = null; }
       function mountUi() {
         if (root) return;
-        try { fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; lyr = localStorage.getItem('lsh_chord_lyr') === '1'; cols2 = localStorage.getItem('lsh_chord_cols') === '2'; } catch (e) {}
+        try { fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; lyr = localStorage.getItem('lsh_chord_lyr') === '1'; } catch (e) {}
         root = document.createElement('div'); root.id = 'lshChordView'; root.className = 'ch-view hidden';
         root.innerHTML = '<div class="ch-bar"><div class="ch-row1"><button id="chClose" type="button" class="ch-btn" aria-label="ปิด">✕</button><div class="ch-ttl"><div id="chTitle" class="ch-t1"></div><div id="chArtist" class="ch-t2"></div></div></div>' +
           '<div class="ch-row2"><div class="ch-grp"><button id="chDn" type="button" class="ch-btn">♭</button><div class="ch-keybox"><b id="chKey">-</b><span id="chKeyNote"></span></div><button id="chUp" type="button" class="ch-btn">♯</button><button id="chBand" type="button" class="ch-btn ch-sm">คีย์วง</button><button id="chOrig" type="button" class="ch-btn ch-sm">ต้นฉบับ</button></div>' +
-          '<div class="ch-grp"><button id="chMode" type="button" class="ch-btn ch-sm">คอร์ด+เนื้อ</button><button id="chCols" type="button" class="ch-btn ch-sm">1 คอลัมน์</button></div>' +
+          '<div class="ch-grp"><button id="chMode" type="button" class="ch-btn ch-sm">คอร์ด+เนื้อ</button><button id="chCols" type="button" class="ch-btn ch-sm">1 คอลัมน์</button><button id="chFull" type="button" class="ch-btn ch-sm">เต็มจอ</button></div>' +
           '<div class="ch-grp"><button id="chFm" type="button" class="ch-btn">A−</button><button id="chFp" type="button" class="ch-btn">A+</button></div>' +
           '<div class="ch-grp"><button id="chSm" type="button" class="ch-btn">−</button><button id="chPlay" type="button" class="ch-btn ch-play">▶</button><button id="chSp" type="button" class="ch-btn">+</button><span id="chSpd" class="ch-spd">x1.0</span></div></div></div>' +
-          '<div id="chScroll" class="ch-scroll"><div id="chStatus" class="ch-status"></div><div id="chBody" class="ch-body"></div><div class="ch-end"></div></div>';
+          '<button id="chFullX" type="button" class="ch-fullx" aria-label="ออกจากเต็มจอ">ออกจากเต็มจอ</button><div id="chScroll" class="ch-scroll"><div id="chStatus" class="ch-status"></div><div id="chBody" class="ch-body"></div><div class="ch-end"></div></div>';
         document.body.appendChild(root);
         const on = (id, f) => { $(id).onclick = f; };
         applyMode();
         on('chClose', close); on('chDn', () => shiftKeyNow(-1)); on('chUp', () => shiftKeyNow(1));
         on('chOrig', () => { st = 0; render(); }); on('chBand', () => { st = bandShift(); render(); });
-        on('chFm', () => { fs = Math.max(12, fs - 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; });
-        on('chFp', () => { fs = Math.min(44, fs + 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; });
+        on('chFm', () => { fs = Math.max(12, fs - 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
+        on('chFp', () => { fs = Math.min(44, fs + 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
         on('chMode', () => { lyr = !lyr; try { localStorage.setItem('lsh_chord_lyr', lyr ? '1' : '0'); } catch (e) {} applyMode(); });
-        on('chCols', () => { cols2 = !cols2; try { localStorage.setItem('lsh_chord_cols', cols2 ? '2' : '1'); } catch (e) {} applyMode(); });
+        on('chCols', () => { window.lshCols.next(root.clientWidth || window.innerWidth, fs); applyMode(); });
+        on('chFull', () => { full = !full; applyMode(); }); on('chFullX', () => { full = false; applyMode(); });
+        window.addEventListener('resize', () => { if (root && !root.classList.contains('hidden')) applyMode(); });
         on('chPlay', () => setPlay(!playing));
         on('chSm', () => { speed = Math.max(0.5, Math.round((speed - 0.1) * 10) / 10); $('chSpd').textContent = 'x' + speed.toFixed(1); });
         on('chSp', () => { speed = Math.min(2, Math.round((speed + 0.1) * 10) / 10); $('chSpd').textContent = 'x' + speed.toFixed(1); });
@@ -1441,7 +1444,7 @@
       }
       async function open(songId, s) {
         mountUi(); song = s || {}; rec = null; speed = 1; $('chSpd').textContent = 'x1.0';
-        root.classList.remove('hidden'); lockScreen();
+        full = false; root.classList.remove('hidden'); applyMode(); lockScreen();
         $('chTitle').textContent = song.title || ''; $('chArtist').textContent = song.artist || '';
         $('chBody').innerHTML = ''; $('chStatus').textContent = 'กำลังโหลดคอร์ด…'; $('chScroll').scrollTop = 0;
         try {
@@ -2862,7 +2865,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.8.2';
+    const LSH_APP_VER = '2.9.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -2936,13 +2939,21 @@
       };
     })();
 
+    // 2.9.0: จำนวนคอลัมน์ของหน้าคอร์ด 1–4 (ค่าที่เลือกไว้ = ความต้องการ · ที่ใช้จริงไม่เกินที่หน้าจอรองรับ: คอลัมน์ละอย่างน้อย ~14 เท่าของขนาดตัวอักษร)
+    window.lshCols = {
+      pref() { let v = 1; try { v = parseInt(localStorage.getItem('lsh_chord_cols'), 10); } catch (e) {} return v >= 1 && v <= 4 ? v : 1; },
+      max(w, fs) { return Math.max(1, Math.min(4, Math.floor((w || 0) / (14 * (fs || 20))))); },
+      eff(w, fs) { return Math.min(this.pref(), this.max(w, fs)); },
+      next(w, fs) { const m = this.max(w, fs), e = this.eff(w, fs), n = e >= m ? 1 : e + 1; try { localStorage.setItem('lsh_chord_cols', String(n)); } catch (x) {} return n; }
+    };
     // 2.8: ยังไม่มีคิว = ไม่มีแถบ Monitor/Live/TalkBack (หน้าโฮมไม่มีแถบเลย หน้าอื่นมีปุ่มโฮมปุ่มเดียว) · มีคิวแล้วจึงมีแถบตามปกติ
     window.lshHome = (function () {
-      let ref = null, cb = null, room = null, loaded = false, noQ = false;
+      let ref = null, cb = null, room = null, loaded = false, noQ = false, isQ = false;
       function pageId() { const a = document.querySelector('nav button.active'); return a ? a.id.replace('nav-', '') : ''; }
       function apply() {
         document.body.classList.toggle('lsh-noqueue', loaded && noQ);
-        if (loaded && noQ) { const id = pageId(); if (id === 'monitor' || id === 'talkback') setActiveNav('live'); }   // ไม่มีคิว = ไม่มีอะไรให้ดู → หน้าโฮม
+        document.body.classList.toggle('lsh-quickroom', loaded && isQ);   // 2.9.0: วงอยู่ใน Quick Live = แถบล่างเหลือปุ่มโฮมปุ่มเดียวทุกหน้า
+        if (loaded && (noQ || isQ)) { const id = pageId(); if (id === 'monitor' || id === 'talkback') setActiveNav('live'); }   // ไม่มีคิว = ไม่มีอะไรให้ดู → หน้าโฮม
       }
       // 2.8.2: โหลดคอร์ดทุกเพลงในคิวเก็บลงเครื่องล่วงหน้า (เงียบๆ ทีละ 2 เพลง) ขึ้นเวทีแล้วเปิดได้ทันที
       const pf = { done: {}, q: [], run: 0 };
@@ -2970,16 +2981,16 @@
         if (typeof db === 'undefined' || !db || !db.ref) return;
         unbind(); room = r;
         ref = db.ref('rooms/' + r + '/queue');
-        cb = (snap) => { const q = snap.val(); noQ = !(q && (q.quick || (q.songs && Object.keys(q.songs).length))); loaded = true; apply(); try { prefetchQueue(q); } catch (e) {} };
+        cb = (snap) => { const q = snap.val(); noQ = !(q && (q.quick || (q.songs && Object.keys(q.songs).length))); isQ = !!(q && q.quick); loaded = true; apply(); try { prefetchQueue(q); } catch (e) {} };
         ref.on('value', cb);
         setTimeout(() => { try { const X = window.lshChords && window.lshChords._x; if (X) X.chordDb().ref('.info/connected').once('value'); } catch (e) {} }, 2500);   // 2.8.2: อุ่นการเชื่อมต่อฐานข้อมูลรองไว้ก่อน
       }
       function unbind() {
         if (ref && cb) { try { ref.off('value', cb); } catch (e) {} }
-        ref = cb = room = null; loaded = false; noQ = false;
-        document.body.classList.remove('lsh-noqueue');
+        ref = cb = room = null; loaded = false; noQ = false; isQ = false;
+        document.body.classList.remove('lsh-noqueue'); document.body.classList.remove('lsh-quickroom');
       }
-      return { bind: bind, unbind: unbind, noQueue: () => loaded && noQ };
+      return { bind: bind, unbind: unbind, noQueue: () => loaded && noQ, quickRoom: () => loaded && isQ, homeOnly: () => loaded && (noQ || isQ) };
     })();
 
     function startClock() {
@@ -3825,7 +3836,7 @@
 
     async function loadPage(pageName) {
       if (pageName === 'search' || pageName === 'queue') pageName = 'live';
-      if (window.lshHome && window.lshHome.noQueue() && (pageName === 'monitor' || pageName === 'talkback')) {   // 2.8: ไม่มีคิว → หน้าโฮม
+      if (window.lshHome && window.lshHome.homeOnly() && (pageName === 'monitor' || pageName === 'talkback')) {   // 2.8: ไม่มีคิว → หน้าโฮม
         pageName = 'live';
         localStorage.setItem('lsh_last_page', 'live');
         document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));

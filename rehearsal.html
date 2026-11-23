@@ -173,6 +173,14 @@
     .lv-exp.lyr .ch-c, .lv-exp.lyr .ch-rawc { display: none; }
     .lv-exp.lyr .ch-seg { display: inline; } .lv-exp.lyr .ch-t { display: inline; white-space: pre-wrap; }
     .lv-exp.cols2 .ch-body { column-count: 2; column-gap: 24px; column-rule: 1px solid var(--line); }
+    .lv-exp[data-nc="3"] .ch-body { column-count: 3; } .lv-exp[data-nc="4"] .ch-body { column-count: 4; }
+    /* 2.9.0: เนื้อร้องที่ยาวเกินคอลัมน์ขึ้นบรรทัดใหม่ในคอลัมน์เดียวกัน (ไม่ล้นทับคอลัมน์ข้างๆ) · ท่อนไม่ถูกตัดข้ามคอลัมน์ */
+    body.lsh-chord-full header { display: none !important; }
+    .lv.full .lv-top, .lv.full #lvStrip, .lv.full #lvActs { display: none !important; }
+    .lv.full .lv-card.open .lv-art { font-size: 0; } .lv.full .lv-card.open .lv-art .lv-key { font-size: 13px; }
+    .lv.full .lv-card.open .lv-tag, .lv.full .lv-card.open .lv-ic { display: none; }
+    .lv-exp .ch-t { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+    .lv-exp .ch-line { break-inside: avoid; } .lv-exp .ch-sec { break-inside: avoid; } .lv-exp .ch-secname { break-after: avoid; }
     /* ปุ่มลอยมุมขวาล่าง */
     .lv-ctrl { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; z-index: 20; }
     .lv-ctrl .row { display: flex; align-items: center; gap: 10px; }
@@ -416,7 +424,7 @@
     const nowMs = () => Date.now();
     const lsSave = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const ui = { exId: null, toolId: null, follow: true, stripOpen: true, fs: 20, cols2: false, lyr: false, ov: null, lastPlayAt: null, closing: false, undo: null, addAfter: null, deferred: false, pen: null, penOpen: false, drawing: false, hlSeen: null };
-    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cols2 = localStorage.getItem('lsh_chord_cols') === '2'; ui.follow = localStorage.getItem('lsh_rh_follow') !== '0'; ui.stripOpen = localStorage.getItem('lsh_rh_strip') !== '0'; } catch (e) {}
+    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cols2 = false; ui.nc = 1; ui.full = localStorage.getItem('lsh_chord_full') === '1'; ui.follow = localStorage.getItem('lsh_rh_follow') !== '0'; ui.stripOpen = localStorage.getItem('lsh_rh_strip') !== '0'; } catch (e) {}
     let N = null, disposed = false, nodeOff = null, actTimer = 0, undoTimer = 0, dt = {}, fills = [];
     const IC = {
       plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -425,6 +433,10 @@
       search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
       cols1: '<svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="16" rx="2"/></svg>',
       cols2: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="7.5" height="16" rx="2"/><rect x="13" y="4" width="7.5" height="16" rx="2"/></svg>',
+      full: '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>',
+      fullx: '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>',
+      cols3: '<svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="16" rx="1.5"/><rect x="16.5" y="4" width="5" height="16" rx="1.5"/></svg>',
+      cols4: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="3.6" height="16" rx="1.2"/><rect x="7.4" y="4" width="3.6" height="16" rx="1.2"/><rect x="12.8" y="4" width="3.6" height="16" rx="1.2"/><rect x="18.2" y="4" width="3.6" height="16" rx="1.2"/></svg>',
       chords: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg>',
       lyrics: '<svg viewBox="0 0 24 24"><path d="M4 9h16M4 14h12M4 19h14"/></svg>',
       grip: '<svg viewBox="0 0 18 24"><circle cx="5" cy="6" r="1.8"/><circle cx="13" cy="6" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="13" cy="12" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="13" cy="18" r="1.8"/></svg>',
@@ -496,11 +508,29 @@
       }).catch((e) => { if (!box.isConnected) return; if (e && e.message === 'notfound') none(); else st.textContent = 'โหลดคอร์ดไม่ได้ (ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่)'; });
       fills.push(pr);
     }
-    const colsLbl = () => ui.cols2 ? '2 คอลัมน์ (แตะเพื่อสลับเป็น 1 คอลัมน์)' : '1 คอลัมน์ (แตะเพื่อสลับเป็น 2 คอลัมน์)';
+    // 2.9.0: จำนวนคอลัมน์ 1–4 (ที่เลือกไว้ = ความต้องการ · ที่ใช้จริง = ไม่เกินที่หน้าจอ/ขนาดตัวอักษรรองรับ)
+    const colsW = () => { const r = document.getElementById('lvRoot'); return (r && r.clientWidth) || window.innerWidth; };
+    const colsSync = () => { ui.nc = window.lshCols ? window.lshCols.eff(colsW(), ui.fs) : 1; ui.cols2 = ui.nc >= 2; };
+    const colsLbl = () => ui.nc + ' คอลัมน์ (แตะเพื่อสลับ)';
+    const colsIc = () => IC['cols' + ui.nc] || IC.cols1;
+    function colsApply() {
+      colsSync(); if (ui.cols2 && typeof asStop === 'function') { try { asStop(); } catch (e) {} }
+      document.querySelectorAll('.lv-exp').forEach((exp) => { exp.classList.toggle('cols2', ui.cols2); exp.dataset.nc = ui.nc; const cb = exp.querySelector('[data-k="cols"] button'); if (cb) { cb.innerHTML = colsIc(); cb.setAttribute('aria-label', colsLbl()); } });
+      requestAnimationFrame(() => { try { document.querySelectorAll('.ch-body').forEach((b) => window.lshSticky && lshSticky.reflow(b)); } catch (e) {} });
+    }
+    const fullLbl = () => ui.full ? 'ออกจากเต็มจอ' : 'เต็มจอ (ซ่อนแถบด้านบน)';
+    function fullApply() {   // 2.9.0: เต็มจอเฉพาะตอนมีการ์ดคอร์ดเปิดอยู่
+      const on = !!ui.full && !!document.querySelector('.lv-exp'), r = document.getElementById('lvRoot');
+      if (r) r.classList.toggle('full', on); try { document.body.classList.toggle('lsh-chord-full', on); } catch (e) {}
+      document.querySelectorAll('.lv-exp [data-k="full"] button').forEach((b) => { b.innerHTML = ui.full ? IC.fullx : IC.full; b.setAttribute('aria-label', fullLbl()); b.classList.toggle('on', !!ui.full); });
+    }
+    const onColsResize = () => { const o = ui.nc; colsSync(); if (o !== ui.nc) colsApply(); };
     const modeLbl = () => ui.lyr ? 'เนื้ออย่างเดียว (แตะเพื่อสลับเป็นคอร์ด+เนื้อ)' : 'คอร์ด+เนื้อ (แตะเพื่อสลับเป็นเนื้ออย่างเดียว)';
     function expHtml(xid) {
-      return '<div data-xid="' + esc(xid) + '" class="lv-exp' + (ui.lyr ? ' lyr' : '') + (ui.cols2 ? ' cols2' : '') + '" data-a="stop-prop"><div class="lv-tools">' +
-        '<div class="lv-seg lv-one" data-k="cols"><button type="button" data-v="t" class="on" aria-label="' + colsLbl() + '">' + (ui.cols2 ? IC.cols2 : IC.cols1) + '</button></div>' +
+      colsSync();
+      return '<div data-xid="' + esc(xid) + '" class="lv-exp' + (ui.lyr ? ' lyr' : '') + (ui.cols2 ? ' cols2' : '') + '"' + ' data-nc="' + ui.nc + '"' + ' data-a="stop-prop"><div class="lv-tools">' +
+        '<div class="lv-seg lv-one" data-k="cols"><button type="button" data-v="t" class="on" aria-label="' + colsLbl() + '">' + colsIc() + '</button></div>' +
+        '<div class="lv-seg lv-one" data-k="full"><button type="button" data-v="t" class="' + (ui.full ? 'on' : '') + '" aria-label="' + fullLbl() + '">' + (ui.full ? IC.fullx : IC.full) + '</button></div>' +
         '<div class="lv-seg lv-one" data-k="mode"><button type="button" data-v="t" class="on" aria-label="' + modeLbl() + '">' + (ui.lyr ? IC.lyrics : IC.chords) + '</button></div>' +
         '<div class="lv-seg" data-k="fs"><button type="button" data-v="-">A−</button><button type="button" data-v="+">A+</button></div>' +
         '</div>' +
@@ -508,15 +538,18 @@
     }
     function toggleSeg(btn) {
       const k = btn.parentNode.dataset.k, v = btn.dataset.v;
-      if (k === 'cols') { ui.cols2 = !ui.cols2; lsSave('lsh_chord_cols', ui.cols2 ? '2' : '1'); }
+      if (k === 'cols') { if (window.lshCols) window.lshCols.next(colsW(), ui.fs); }
+      else if (k === 'full') { ui.full = !ui.full; lsSave('lsh_chord_full', ui.full ? '1' : '0'); if (ui.full) setTimeout(() => { try { const c = btn.closest('.lv-card, .lv-exp'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60); }
       else if (k === 'mode') { ui.lyr = !ui.lyr; lsSave('lsh_chord_lyr', ui.lyr ? '1' : '0'); }
       else if (k === 'fs') { ui.fs = Math.max(12, Math.min(40, ui.fs + (v === '+' ? 2 : -2))); lsSave('lsh_chord_fs', String(ui.fs)); }
+      colsSync(); if (ui.cols2 && typeof asStop === 'function') { try { asStop(); } catch (e) {} }
       document.querySelectorAll('.lv-exp').forEach((exp) => {
-        exp.classList.toggle('lyr', ui.lyr); exp.classList.toggle('cols2', ui.cols2);
+        exp.classList.toggle('lyr', ui.lyr); exp.classList.toggle('cols2', ui.cols2); exp.dataset.nc = ui.nc;
         const bd = exp.querySelector('.ch-body'); if (bd) bd.style.fontSize = ui.fs + 'px';
-        const cb = exp.querySelector('[data-k="cols"] button'); if (cb) { cb.innerHTML = ui.cols2 ? IC.cols2 : IC.cols1; cb.setAttribute('aria-label', colsLbl()); }
+        const cb = exp.querySelector('[data-k="cols"] button'); if (cb) { cb.innerHTML = colsIc(); cb.setAttribute('aria-label', colsLbl()); }
         const mb = exp.querySelector('[data-k="mode"] button'); if (mb) { mb.innerHTML = ui.lyr ? IC.lyrics : IC.chords; mb.setAttribute('aria-label', modeLbl()); }
       });
+      fullApply();
       requestAnimationFrame(() => { try { document.querySelectorAll('.ch-body').forEach((b) => lshSticky.reflow(b)); } catch (e) {} });
     }
 
@@ -683,7 +716,7 @@
     }
 
     // ===== วาดหน้า =====
-    function render() { if (disposed || !N) return; renderStrip(); renderAct(); renderList(); renderCtrl(); renderUndo(); }
+    function render() { if (disposed || !N) return; renderStrip(); renderAct(); renderList(); renderCtrl(); renderUndo(); fullApply(); }
     function renderStrip() {
       const el = $('lvStrip'); if (!el) return;
       const head = '<div class="rh-head"><div class="lv-venue">' + esc(N.venue || 'ลิสต์เพลง') + '</div><span class="rh-tag">ซ้อม</span></div>';
@@ -959,7 +992,7 @@
     function onFocusOut() { if (ui.deferred) setTimeout(() => { const ae = document.activeElement; if (ui.deferred && !(ae && ae.classList && ae.classList.contains('rh-in'))) { ui.deferred = false; render(); } }, 50); }
     function onInput(ev) { const t = ev.target; if (t && t.id === 'lvInsQ' && ui.ov && ui.ov.kind === 'insert') { ui.ov.q = t.value; renderInsert(); } }
     const reflowAll = () => { try { document.querySelectorAll('.ch-body').forEach((b) => lshSticky.reflow(b)); } catch (e) {} };
-    window.addEventListener('resize', reflowAll);
+    window.addEventListener('resize', reflowAll); window.addEventListener('resize', onColsResize);
     root.addEventListener('click', onClick); root.addEventListener('change', onChange); root.addEventListener('input', onInput); root.addEventListener('focusin', onFocusIn); root.addEventListener('focusout', onFocusOut);
 
     // ===== เริ่ม / ปิดหน้า =====
@@ -968,7 +1001,7 @@
         disposed = true; clearInterval(actTimer); clearTimeout(undoTimer); clearInterval(window.__rhTick);
         try { if (nodeOff) nodeOff(); } catch (e) {}
         try { ref('activity/' + myKey).remove(); } catch (e) {}
-        window.removeEventListener('resize', reflowAll); window.__rh = null;
+        window.removeEventListener('resize', reflowAll); window.removeEventListener('resize', onColsResize); try { document.body.classList.remove('lsh-chord-full'); } catch (e) {} window.__rh = null;
       }
     };
     (async function boot() {

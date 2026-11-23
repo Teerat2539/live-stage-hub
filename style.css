@@ -2085,7 +2085,7 @@ nav button:active:not(.active) { background: var(--surface-2); }
 .ch-line { margin-bottom:6px; }
 .ch-seg { display:inline-flex; flex-direction:column; vertical-align:bottom; }
 .ch-c { color:var(--live); font-weight:800; font-size:.92em; line-height:1.25; padding-right:.5em; white-space:pre; }
-.ch-t { white-space:pre; line-height:1.5; }
+.ch-t { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.5; }   /* 2.9.0: เนื้อร้องยาวขึ้นบรรทัดใหม่ ไม่ล้นทับคอลัมน์ */
 .ch-raw { white-space:pre-wrap; word-break:break-word; }
 .ch-rawc { color:var(--live); font-weight:800; font-family:ui-monospace,Menlo,monospace; margin-bottom:2px; }
 .ch-end { height:60vh; }
@@ -2905,6 +2905,13 @@ input.is-locked { opacity:.75; background:var(--surface-2); cursor:not-allowed; 
 
 /* 2.8: ยังไม่มีคิว = แถบล่างเหลือปุ่มโฮมปุ่มเดียว · หน้าโฮม (Live ที่คิวว่าง) ไม่มีแถบเลย */
 #nav-home { display: none; }
-body.lsh-noqueue nav button:not(#nav-home) { display: none !important; }
-body.lsh-noqueue nav #nav-home { display: flex !important; flex-grow: 1; }
+body.lsh-noqueue nav button:not(#nav-home), body.lsh-quickroom nav button:not(#nav-home) { display: none !important; }
+body.lsh-noqueue nav #nav-home, body.lsh-quickroom nav #nav-home { display: flex !important; flex-grow: 1; }
 body.lsh-noqueue.lsh-page-live > nav { display: none !important; }
+
+/* 2.9.0: คอลัมน์ 3–4 · ไม่ตัดท่อน/บรรทัดข้ามคอลัมน์ · เต็มจอ */
+.ch-view[data-nc="3"] .ch-body { column-count:3; } .ch-view[data-nc="4"] .ch-body { column-count:4; }
+.ch-view .ch-line { break-inside:avoid; } .ch-view .ch-secname { break-after:avoid; }
+.ch-fullx { display:none; }
+.ch-view.ch-full .ch-bar { display:none; }
+.ch-view.ch-full .ch-fullx { display:block; position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:10px; z-index:5; height:30px; padding:0 12px; border-radius:15px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text-2); font-size:12px; font-weight:700; opacity:.85; }
