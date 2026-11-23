@@ -1555,8 +1555,10 @@
         const payload = JSON.parse(JSON.stringify({ k: $('ceKey').value || '', s: secs, by: by, at: firebase.database.ServerValue.TIMESTAMP, from: edFrom || null }));
         const btn = $('ceSave'); btn.disabled = true;
         try {
+          const hadOwn = !!(window.lshChordOwn && window.lshChordOwn.has(String(edId)));
           await db.ref('songContent/' + edId).set(payload);
           cacheSet('own:' + edId, null);
+          try { if (window.lshOkSet) window.lshOkSet(edId, !hadOwn); } catch (e) {}   // 2.9.2: บันทึกคอร์ดครั้งแรก = ติ๊กให้ · แก้ซ้ำ = กลับเป็นสีเทา
           (window.lshChordOwn = window.lshChordOwn || new Set()).add(String(edId)); try { if (window.lshChordPaint) window.lshChordPaint(); } catch (e) {}
           lshToast('บันทึกคอร์ดแล้ว', 'ok'); edClose(true);
         } catch (e) { lshToast('บันทึกไม่สำเร็จ: ' + e.message, 'error'); }
@@ -2844,6 +2846,17 @@
     window.lshChordCls = function(id) { const k = String(id || ''); return k && (window.lshChordMarks.has(k) || window.lshChordOwn.has(k)) ? 'has-chord' : ''; };
     // ไฮไลท์ตัวบอกคีย์ของเพลงที่มีคอร์ด: ทุกจุดที่มี data-chordid จะถูกอัปเดตเมื่อรายชื่อเพลงมีคอร์ดโหลดเสร็จ/เปลี่ยน
     window.lshChordPaint = function() { try { document.querySelectorAll('[data-chordid]').forEach(el => el.classList.toggle('has-chord', el.dataset.medley === '1' || !!el.dataset.chordid && lshChordCls(el.dataset.chordid) === 'has-chord')); } catch (e) {} };
+    // 2.9.2: เครื่องหมายติ๊กถูก = เพลงที่ตรวจ/แก้คอร์ดและตำแหน่งแล้ว (ใช้ร่วมกันทั้งวง เก็บที่ songOk/{id} ในฐานข้อมูลหลัก)
+    window.lshSongOk = lshLoadSet('lsh_song_ok');
+    window.lshOkIc = function(id) { const on = window.lshSongOk.has(String(id)); return '<button type="button" class="ok-btn' + (on ? ' on' : '') + '" data-okid="' + String(id).replace(/"/g, '') + '" aria-pressed="' + on + '" aria-label="' + (on ? 'ตรวจคอร์ดแล้ว' : 'ยังไม่ได้ตรวจคอร์ด') + '"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg></button>'; };
+    window.lshOkPaint = function() { try { document.querySelectorAll('.ok-btn[data-okid]').forEach(b => { const on = window.lshSongOk.has(b.dataset.okid); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.setAttribute('aria-label', on ? 'ตรวจคอร์ดแล้ว' : 'ยังไม่ได้ตรวจคอร์ด'); }); } catch (e) {} };
+    window.lshOkSet = function(id, on) {
+      id = String(id); const had = window.lshSongOk.has(id);
+      if (on) window.lshSongOk.add(id); else window.lshSongOk.delete(id);
+      lshSaveSet('lsh_song_ok', window.lshSongOk); window.lshOkPaint();
+      return db.ref('songOk/' + id).set(on ? true : null).catch(e => { if (on) window.lshSongOk.delete(id); else if (had) window.lshSongOk.add(id); lshSaveSet('lsh_song_ok', window.lshSongOk); window.lshOkPaint(); try { lshToast('บันทึกสถานะตรวจแล้วไม่สำเร็จ: ' + e.message, 'error'); } catch (x) {} });
+    };
+    try { db.ref('songOk').on('value', snap => { const v = snap.val() || {}; window.lshSongOk = new Set(Object.keys(v).filter(k => v[k])); lshSaveSet('lsh_song_ok', window.lshSongOk); window.lshOkPaint(); }); } catch (e) {}
     try { db.ref('songs').on('value', snap => { const v = snap.val() || {}, s = new Set(); try { const lib = Object.keys(v).map(id => Object.assign({ id: id }, v[id])); window.songLibrary = lib; localStorage.setItem('lsh_songs', JSON.stringify(lib)); } catch (e) {} Object.keys(v).forEach(k => { if (v[k] && v[k].bk) s.add(k); }); window.lshChordMarks = s; lshSaveSet('lsh_chord_marks', s); window.lshChordPaint(); }); } catch (e) {}
 
     let selectedRoom = '';
@@ -2865,7 +2878,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.9.1';
+    const LSH_APP_VER = '2.9.2';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;

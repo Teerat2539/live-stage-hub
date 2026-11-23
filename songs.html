@@ -265,6 +265,7 @@
             </div>
             <div style="display:flex;align-items:center;gap:12px">
               <span style="font-size:12px;color:var(--c-f59e0b)">(${song.playCount || 0} ครั้ง)</span>
+              ${window.lshOkIc ? lshOkIc(song.id) : ''}
               <div class="song-key ${window.lshChordCls ? lshChordCls(song.id) : ''}" data-chordid="${song.id}">${song.key || '-'}</div>
             </div>
           </div>
@@ -321,7 +322,7 @@
     function exitSel() { selMode = false; selected.clear(); onSearchOrFilterChange(); }
     let lpTimer = 0, lpX = 0, lpY = 0, lpSuppress = false;
     listEl.addEventListener('pointerdown', (e) => {
-      const c = e.target.closest('.song-card'); if (!c || selMode || (e.button != null && e.button > 0) || !lshTags.canEdit()) return;
+      const c = e.target.closest('.song-card'); if (!c || e.target.closest('.ok-btn') || selMode || (e.button != null && e.button > 0) || !lshTags.canEdit()) return;
       lpX = e.clientX; lpY = e.clientY; clearTimeout(lpTimer);
       lpTimer = setTimeout(() => { lpTimer = 0; lpSuppress = true; enterSel(c.getAttribute('data-songid')); }, 480);
     });
@@ -329,6 +330,8 @@
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => listEl.addEventListener(ev, () => { clearTimeout(lpTimer); lpTimer = 0; if (lpSuppress) setTimeout(() => { lpSuppress = false; }, 350); }));
     listEl.addEventListener('contextmenu', (e) => { if (e.target.closest('.song-card')) e.preventDefault(); });
     listEl.addEventListener('click', (e) => {
+      const okb = e.target.closest('.ok-btn');
+      if (okb) { e.stopPropagation(); if (selMode) return; if (!lshTags.canEdit()) { lshToast('เฉพาะสมาชิกที่ติ๊กได้', 'warn'); return; } lshOkSet(okb.dataset.okid, !lshSongOk.has(okb.dataset.okid)); return; }
       const c = e.target.closest('.song-card'); if (!c) return;
       if (lpSuppress) { lpSuppress = false; return; }   // คลิกที่ตามหลังการกดค้าง ไม่นับ
       const id = c.getAttribute('data-songid');

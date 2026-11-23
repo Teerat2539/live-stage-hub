@@ -2915,3 +2915,9 @@ body.lsh-noqueue.lsh-page-live > nav { display: none !important; }
 .ch-fullx { display:none; }
 .ch-view.ch-full .ch-bar { display:none; }
 .ch-view.ch-full .ch-fullx { display:block; position:absolute; top:calc(8px + env(safe-area-inset-top,0px)); right:10px; z-index:5; height:30px; padding:0 12px; border-radius:15px; border:1px solid var(--line-strong); background:var(--surface-2); color:var(--text-2); font-size:12px; font-weight:700; opacity:.85; }
+
+/* 2.9.2 ติ๊กถูก: ตรวจ/แก้คอร์ดและตำแหน่งแล้ว (เทา = ยังไม่ตรวจ) */
+.ok-btn { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; margin:-6px -4px; padding:0; border:0; background:none; color:var(--c-444, #4a4f57); opacity:.7; cursor:pointer; flex:none; -webkit-tap-highlight-color:transparent; }
+.ok-btn .ic { width:15px; height:15px; }
+.ok-btn.on { color:var(--live); opacity:1; }
+.sel-mode .ok-btn { display:none; }
