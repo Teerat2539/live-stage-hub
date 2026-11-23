@@ -1315,6 +1315,20 @@
       function useFlat(idx, minor) { return (minor ? MIN_FLAT : MAJ_FLAT).indexOf(idx) >= 0; }
       const CH_RE = /^([A-G][#b]?)([^\/]*)(?:\/([A-G][#b]?))?(.*)$/, CH_OK = /^[A-G][#b]?(m|maj|min|dim|aug|sus|add|M|\d|\(|\/|-|\+|°|$)/;
       function isChordTok(t) { return CH_OK.test(t); }
+      // 2.10.0: ตำแหน่งคอร์ดบนเนื้อภาษาไทย — แบ่งเป็น "หน่วย" (พยัญชนะ+สระ/วรรณยุกต์ รวมสระหน้า เ แ โ ใ ไ ไว้กับพยัญชนะที่ตามมา) คอร์ดไม่ตกกลางหน่วย
+      const LY_SEG = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null;
+      const LY_WSEG = (typeof Intl !== 'undefined' && Intl.Segmenter) ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+      const lyCache = new Map();
+      function lyUnits(str) {
+        let u = lyCache.get(str); if (u) return u;
+        const g = LY_SEG ? Array.from(LY_SEG.segment(str), (x) => x.segment) : (str.match(/[^ัิ-ฺ็-๎][ัิ-ฺ็-๎]*|[ัิ-ฺ็-๎]+/g) || []);
+        u = []; let i = 0, p = 0;
+        while (i < g.length) { const start = p; let t = ''; do { t += g[i]; p += g[i].length; i++; } while (i < g.length && (/^[เแโใไ]$/.test(g[i - 1]) || /^[าะๅำ]/.test(g[i]))); u.push({ t: t, i0: start }); }
+        if (lyCache.size > 3000) lyCache.clear();
+        lyCache.set(str, u); return u;
+      }
+      function lySnap(str, a) { if (a >= str.length) return str.length; if (a <= 0) return 0; let r = 0; const U = lyUnits(str); for (let k = 0; k < U.length; k++) { if (U[k].i0 <= a) r = U[k].i0; else break; } return r; }
+      function snapA(str, a) { if (!a || !str) return a; const o = a.map((x) => lySnap(str, x)); for (let k = 1; k < o.length; k++) if (o[k] < o[k - 1]) o[k] = o[k - 1]; return o; }
       function tChord(tok, n, flat) {
         if (!n || !isChordTok(tok)) return tok;
         const m = CH_RE.exec(tok); if (!m) return tok;
@@ -1340,19 +1354,19 @@
       }
 
       function sectionsHtml(secs, n, flat) {
-        let h = '';
+        let h = '', lnN = 0;
         const n0 = n, flat0 = flat;
         (secs || []).forEach(sec => {
           if (sec.div) { h += '<div class="ch-medley-div">' + esc(sec.div) + '</div>'; return; }   // แถบคั่นเพลงย่อยในเมดเลย์
           n = sec._n != null ? sec._n : n0; flat = sec._n != null ? sec._f : flat0;                  // เมดเลย์: แต่ละเพลงย่อยมีคีย์ของตัวเอง
           h += '<div class="ch-sec"><div class="ch-secname">' + esc(sec.name || '') + '</div>';
           (sec.lines || []).forEach(ln => {
-            const c = ln.c || '', l = ln.l || '';
-            const toks = c.split(/[\s|]+/).filter(Boolean).filter(isChordTok), a = ln.a;
+            const myLn = lnN++, c = ln.c || '', l = ln.l || '';
+            const toks = c.split(/[\s|]+/).filter(Boolean).filter(isChordTok), a = snapA(l, ln.a);
             if (l && a && a.length && a.length === toks.length) {
-              h += '<div class="ch-line">';
+              h += '<div class="ch-line" data-ln="' + myLn + '">';
               if (a[0] > 0) h += '<span class="ch-seg"><b class="ch-c">&nbsp;</b><span class="ch-t">' + esc(l.slice(0, a[0])) + '</span></span>';
-              toks.forEach((t, i) => { h += '<span class="ch-seg"><b class="ch-c">' + esc(tChord(t, n, flat)) + '</b><span class="ch-t">' + (esc(l.slice(a[i], i + 1 < a.length ? a[i + 1] : undefined)) || '&nbsp;') + '</span></span>'; });  // คอร์ดท้ายบรรทัด/ท่อนเอื้อน ไม่มีเนื้อ: ใส่ช่องว่างให้คอร์ดอยู่แถวคอร์ดเหนือเนื้อ ไม่ตกมาแถวเดียวกับเนื้อ
+              toks.forEach((t, i) => { h += '<span class="ch-seg" data-c="' + i + '"><b class="ch-c">' + esc(tChord(t, n, flat)) + '</b><span class="ch-t">' + (esc(l.slice(a[i], i + 1 < a.length ? a[i + 1] : undefined)) || '&nbsp;') + '</span></span>'; });  // คอร์ดท้ายบรรทัด/ท่อนเอื้อน ไม่มีเนื้อ: ใส่ช่องว่างให้คอร์ดอยู่แถวคอร์ดเหนือเนื้อ ไม่ตกมาแถวเดียวกับเนื้อ
               h += '</div>';
             } else {
               if (c) h += '<div class="ch-raw ch-rawc">' + esc(tLine(c, n, flat)) + '</div>';
@@ -1480,6 +1494,8 @@
         });
         return secs.filter(x => x.lines.length || x.name);
       }
+      // 2.10.0: คอร์ดบรรทัดบนจัดตามช่องที่ตาเห็น (สระบน/วรรณยุกต์ไม่กินช่อง) → แปลงเป็นตำแหน่งในสตริง แล้วปัดไปต้นหน่วยพยางค์
+      function colToIdx(str, col) { const g = LY_SEG ? Array.from(LY_SEG.segment(str), (x) => x.segment) : Array.from(str); return lySnap(str, g.slice(0, col).join('').length); }
       function parseOverLyrics(text) {
         const secs = []; let cur = null; const ensure = (n) => { cur = { name: n || '', lines: [] }; secs.push(cur); };
         const L = text.split(/\r?\n/).map(x => x.replace(/\s+$/, ''));
@@ -1491,7 +1507,7 @@
             const nx = L[i + 1];
             if (nx != null && nx.trim() && !isChordLine(nx) && !isSecLine(nx)) {
               const toks = []; const re = /[^\s|]+/g; let m; while ((m = re.exec(t))) if (isChordTok(m[0])) toks.push({ c: m[0], col: m.index });
-              cur.lines.push({ c: toks.map(x => x.c).join(' '), l: nx, a: toks.map(x => Math.min(x.col, nx.length)) }); i++;
+              cur.lines.push({ c: toks.map(x => x.c).join(' '), l: nx, a: toks.map(x => colToIdx(nx, x.col)) }); i++;
             } else cur.lines.push({ c: t.trim() });
           } else cur.lines.push({ l: t });
         }
@@ -1564,21 +1580,122 @@
         } catch (e) { lshToast('บันทึกไม่สำเร็จ: ' + e.message, 'error'); }
         btn.disabled = false;
       }
+      // ===== 2.10.0 เคอร์เซอร์ในช่องพิมพ์: บอกว่าคอร์ดตรงเคอร์เซอร์อยู่หน้าคำอะไร + ไฮไลต์ในตัวอย่าง =====
+      function lyWordAt(str, a) { if (!LY_WSEG) return ''; for (const w of LY_WSEG.segment(str)) { if (w.index <= a && a < w.index + w.segment.length) return w.segment; } return ''; }
+      function lyDescribe(chord, str, a) {
+        if (!str || a >= str.length) return '<b>' + esc(chord) + '</b> อยู่ท้ายบรรทัด';
+        const U = lyUnits(str), k = U.findIndex((x) => x.i0 === lySnap(str, a)), u = U[k < 0 ? 0 : k], w = lyWordAt(str, u.i0);
+        const ctx = U.slice(Math.max(0, k - 2), k).map((x) => x.t).join('') + '[' + chord + ']' + U.slice(k, k + 3).map((x) => x.t).join('');
+        return '<b>' + esc(chord) + '</b> อยู่หน้า “' + esc(u.t) + '”' + (w && w !== u.t ? ' (คำว่า “' + esc(w) + '”)' : '') + ' <span class="cp-ctx">คอร์ดโปร: …' + esc(ctx) + '…</span>';
+      }
+      function edCaret() {
+        const box = $('ceCur'), tx = $('ceText'); if (!box || !tx) return;
+        const clearHl = () => { const pv = $('cePrev'); pv && pv.querySelectorAll('.ce-hl').forEach((x) => x.classList.remove('ce-hl')); };
+        const none = () => { box.hidden = true; clearHl(); };
+        if (ed.classList.contains('show-pos') || tx.selectionStart !== tx.selectionEnd) return none();
+        const t = tx.value, p = tx.selectionStart, ls = t.lastIndexOf('\n', p - 1) + 1; let le = t.indexOf('\n', p); if (le < 0) le = t.length;
+        const line = t.slice(ls, le), col = p - ls; let m, hit = null, ci = 0; const re = /\[([^\]]+)\]/g;
+        while ((m = re.exec(line))) { const isC = isChordTok(m[1].trim()); if (m.index <= col && col <= m.index + m[0].length) { hit = { m: m, ci: isC ? ci : -1 }; break; } if (isC) ci++; }
+        if (!hit) return none();
+        const after = line.slice(hit.m.index + hit.m[0].length).replace(/\[[^\]]*\]/g, ''), chord = hit.m[1].trim();
+        box.hidden = false;
+        box.innerHTML = after.replace(/\s/g, '') ? lyDescribe(chord, after, 0) : (line.replace(/\[[^\]]*\]/g, '').trim() ? '<b>' + esc(chord) + '</b> อยู่ท้ายบรรทัด' : '<b>' + esc(chord) + '</b> อยู่บนบรรทัดคอร์ดล้วน');
+        clearHl();
+        if (hit.ci >= 0 && !/^\s*\{/.test(line)) {                      // ไฮไลต์ในตัวอย่าง: หาลำดับบรรทัดในข้อมูลที่แยกแล้ว (ข้ามบรรทัดว่างและ {…})
+          let n = 0; t.slice(0, ls).split('\n').forEach((x) => { if (x.trim() && !/^\s*\{.*\}\s*$/.test(x)) n++; });
+          const el = $('cePrev').querySelector('.ch-line[data-ln="' + n + '"] .ch-seg[data-c="' + hit.ci + '"]'); if (el) el.classList.add('ce-hl');
+        }
+      }
+      // ===== 2.10.0 แท็บ "ปรับตำแหน่ง": เลือกคอร์ด → เลื่อนทีละพยางค์ / ทั้งบรรทัด / แตะพยางค์ปลายทาง · เขียนกลับเป็นข้อความ ChordPro ในช่องพิมพ์ =====
+      let ps = null;   // { secs, sel:{ln, tok} | null }
+      function posOpen() {
+        const secs = parseText($('ceText').value, $('ceFmt').value);
+        secs.forEach((sec) => (sec.lines || []).forEach((ln) => {
+          ln._t = null; const l = ln.l || '';
+          const toks = (ln.c || '').split(/[\s|]+/).filter(Boolean).filter(isChordTok);
+          if (l && ln.a && toks.length && ln.a.length === toks.length) { const a = snapA(l, ln.a); ln._t = toks.map((t, i) => ({ t: t, a: a[i] })); }
+        }));
+        ps = { secs: secs, sel: null }; posRender(); posInfo();
+      }
+      function posRender() {
+        const body = $('cpBody'), top = body.scrollTop; let h = '', any = false;
+        ps.secs.forEach((sec, si) => {
+          h += '<div class="cp-sec">' + (sec.name ? '<div class="cp-secname">' + esc(sec.name) + '</div>' : '');
+          (sec.lines || []).forEach((ln, li) => {
+            if (!ln._t) { const x = ln.l || ln.c || ''; h += '<div class="cp-plain">' + esc(x) + '</div>'; return; }
+            any = true;
+            const U = lyUnits(ln.l), cur = ps.sel && ps.sel.ln === ln ? ps.sel.tok : null;
+            h += '<div class="cp-line" data-si="' + si + '" data-li="' + li + '">';
+            const cells = U.map((u) => ({ i0: u.i0, t: u.t })); cells.push({ i0: ln.l.length, t: '', end: true });
+            cells.forEach((u, ui) => {
+              const here = ln._t.filter((x) => x.a === u.i0), hl = cur && cur.a === u.i0;
+              h += '<span class="cp-u' + (hl ? ' hl' : '') + (u.end ? ' cp-end' : '') + '" data-ui="' + ui + '" data-a="' + u.i0 + '"><span class="cp-cs">' + here.map((x) => '<button type="button" class="cp-c' + (x === cur ? ' on' : '') + '" data-ci="' + ln._t.indexOf(x) + '">' + esc(x.t) + '</button>').join('') + '</span><span class="cp-t">' + (u.end ? '⏎' : esc(u.t)) + '</span></span>';
+            });
+            h += '</div>';
+          });
+          h += '</div>';
+        });
+        body.innerHTML = any ? h : '<div class="cp-empty">ยังไม่มีคอร์ดที่ปรับตำแหน่งได้ — พิมพ์คอร์ดแบบ [Am]เนื้อเพลง ในแท็บ “แก้ไข” ก่อน</div>';
+        body.scrollTop = top;
+      }
+      function posInfo() {
+        const box = $('cpInfo'); if (!ps || !ps.sel) { box.innerHTML = 'แตะคอร์ดที่ต้องการเลื่อน (ตัวอักษรสีเขียวเหนือเนื้อเพลง)'; return; }
+        box.innerHTML = lyDescribe(ps.sel.tok.t, ps.sel.ln.l, ps.sel.tok.a);
+      }
+      function posCommit(ln) {
+        ln._t.sort((x, y) => x.a - y.a);
+        ln.a = ln._t.map((x) => x.a); ln.c = ln._t.map((x) => x.t).join(' ');
+        $('ceText').value = toChordPro(ps.secs); $('ceFmt').value = 'cp'; edPush();
+        posRender(); posInfo();
+      }
+      const posStops = (ln) => lyUnits(ln.l).map((u) => u.i0).concat([ln.l.length]);
+      function posMove(d) {
+        if (!ps || !ps.sel) return lshToast('แตะคอร์ดก่อน', 'warn');
+        const ln = ps.sel.ln, tok = ps.sel.tok, st = posStops(ln), k = st.indexOf(tok.a), n = k + d;
+        if (n < 0 || n >= st.length) return lshToast(d < 0 ? 'ชิดต้นบรรทัดแล้ว' : 'ชิดท้ายบรรทัดแล้ว', 'warn');
+        tok.a = st[n]; posCommit(ln);
+      }
+      function posMoveLine(d) {
+        if (!ps || !ps.sel) return lshToast('แตะคอร์ดในบรรทัดที่ต้องการก่อน', 'warn');
+        const ln = ps.sel.ln, st = posStops(ln), idx = ln._t.map((x) => st.indexOf(x.a));
+        if (d < 0 ? Math.min.apply(null, idx) <= 0 : Math.max.apply(null, idx) >= st.length - 1) return lshToast(d < 0 ? 'มีคอร์ดชิดต้นบรรทัดแล้ว' : 'มีคอร์ดชิดท้ายบรรทัดแล้ว', 'warn');
+        ln._t.forEach((x, i) => { x.a = st[idx[i] + d]; }); posCommit(ln);
+      }
+      function posClick(e) {
+        if (!ps) return;
+        const pm = e.target.closest('[data-pm]'); if (pm) return posMove(+pm.dataset.pm);
+        const pl = e.target.closest('[data-pl]'); if (pl) return posMoveLine(+pl.dataset.pl);
+        if (e.target.closest('[data-pu]')) {
+          if (edHist.length > 1) { edHist.pop(); $('ceText').value = edHist[edHist.length - 1]; posOpen(); } else lshToast('ไม่มีอะไรให้ย้อนกลับ', 'warn');
+          return;
+        }
+        const lineEl = e.target.closest('.cp-line'); if (!lineEl) return;
+        const ln = ps.secs[+lineEl.dataset.si].lines[+lineEl.dataset.li], c = e.target.closest('.cp-c');
+        if (c) { ps.sel = { ln: ln, tok: ln._t[+c.dataset.ci] }; posRender(); posInfo(); return; }
+        const u = e.target.closest('.cp-u');
+        if (u && ps.sel && ps.sel.ln === ln) { ps.sel.tok.a = +u.dataset.a; posCommit(ln); }
+      }
       function mountEd() {
         if (ed) return;
         ed = document.createElement('div'); ed.id = 'lshChordEdit'; ed.className = 'ce-view hidden';
         ed.innerHTML = '<div class="ce-bar"><button id="ceBack" type="button" class="ch-btn" aria-label="ปิด">✕</button><div class="ce-ttl"><div id="ceTitle" class="ch-t1"></div><div id="ceSub" class="ch-t2"></div></div><button id="ceSave" type="button" class="ch-btn ce-save">บันทึก</button></div>' +
           '<div class="ce-opts"><label>คีย์ของคอร์ด <select id="ceKey"></select></label><label>รูปแบบที่พิมพ์ <select id="ceFmt"><option value="auto">อัตโนมัติ</option><option value="cp">ChordPro [Am]เนื้อ</option><option value="ol">คอร์ดอยู่เหนือเนื้อ</option></select></label></div>' +
-          '<div class="ce-tabs"><button id="ceTabE" type="button" class="ce-tab on">แก้ไข</button><button id="ceTabP" type="button" class="ce-tab">ตัวอย่าง</button></div>' +
-          '<div id="ceTools" class="ce-tools"></div>' +
-          '<div class="ce-main"><textarea id="ceText" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="วางเนื้อเพลงพร้อมคอร์ดที่นี่&#10;&#10;แบบ ChordPro:&#10;{c: Verse}&#10;[Am]เนื้อเพลง [G]ตรงนี้&#10;&#10;หรือแบบคอร์ดอยู่เหนือเนื้อ:&#10;Verse&#10;Am        G&#10;เนื้อเพลง ตรงนี้"></textarea><div id="cePrev" class="ce-prev"><div class="ch-body"></div></div></div>';
+          '<div class="ce-tabs"><button id="ceTabE" type="button" class="ce-tab on">แก้ไข</button><button id="ceTabP" type="button" class="ce-tab">ตัวอย่าง</button><button id="ceTabO" type="button" class="ce-tab">ปรับตำแหน่ง</button></div>' +
+          '<div id="ceTools" class="ce-tools"></div><div id="ceCur" class="ce-cur" hidden></div>' +
+          '<div class="ce-main"><textarea id="ceText" spellcheck="false" autocapitalize="off" autocorrect="off" placeholder="วางเนื้อเพลงพร้อมคอร์ดที่นี่&#10;&#10;แบบ ChordPro:&#10;{c: Verse}&#10;[Am]เนื้อเพลง [G]ตรงนี้&#10;&#10;หรือแบบคอร์ดอยู่เหนือเนื้อ:&#10;Verse&#10;Am        G&#10;เนื้อเพลง ตรงนี้"></textarea><div id="cePrev" class="ce-prev"><div class="ch-body"></div></div></div>' +
+          '<div id="cePos" class="ce-pos"><div class="cp-bar"><span class="cp-grp">คอร์ดนี้ <button type="button" class="ce-tb" data-pm="-1" aria-label="เลื่อนคอร์ดไปหน้า 1 พยางค์">◀</button><button type="button" class="ce-tb" data-pm="1" aria-label="เลื่อนคอร์ดไปหลัง 1 พยางค์">▶</button></span><span class="cp-grp">ทั้งบรรทัด <button type="button" class="ce-tb" data-pl="-1" aria-label="เลื่อนทั้งบรรทัดไปหน้า">⇤</button><button type="button" class="ce-tb" data-pl="1" aria-label="เลื่อนทั้งบรรทัดไปหลัง">⇥</button></span><button type="button" class="ce-tb" data-pu="1">↶ ย้อนกลับ</button></div><div id="cpInfo" class="cp-info"></div><div id="cpBody" class="cp-body"></div></div>';
         document.body.appendChild(ed);
         const $e = (id) => document.getElementById(id);
         $e('ceBack').onclick = () => edClose(false); $e('ceSave').onclick = edSave;
         $e('ceText').addEventListener('input', () => { clearTimeout(edT1); edT1 = setTimeout(edPush, 500); clearTimeout(edT2); edT2 = setTimeout(edPrev, 250); });
         $e('ceFmt').onchange = edPrev; $e('ceKey').onchange = () => { edTools(); edPrev(); };
-        $e('ceTabE').onclick = () => { ed.classList.remove('show-p'); $e('ceTabE').classList.add('on'); $e('ceTabP').classList.remove('on'); };
-        $e('ceTabP').onclick = () => { edPrev(); ed.classList.add('show-p'); $e('ceTabP').classList.add('on'); $e('ceTabE').classList.remove('on'); };
+        const tabSet = (k) => { ed.classList.toggle('show-p', k === 'P'); ed.classList.toggle('show-pos', k === 'O'); $e('ceTabE').classList.toggle('on', k === 'E'); $e('ceTabP').classList.toggle('on', k === 'P'); $e('ceTabO').classList.toggle('on', k === 'O'); };
+        ed._tabSet = tabSet;
+        $e('ceTabE').onclick = () => { tabSet('E'); edPrev(); edCaret(); };
+        $e('ceTabP').onclick = () => { edPrev(); tabSet('P'); };
+        $e('ceTabO').onclick = () => { tabSet('O'); posOpen(); };
+        $e('cePos').addEventListener('click', posClick);
+        const tx = $e('ceText'); ['keyup', 'click', 'input', 'focus'].forEach((ev) => tx.addEventListener(ev, edCaret)); document.addEventListener('selectionchange', () => { if (document.activeElement === tx) edCaret(); });
         let o = '<option value="">-</option>'; (window.lshKeys && lshKeys.master || []).forEach(k => { o += '<option value="' + k + '">' + k + '</option>'; }); $e('ceKey').innerHTML = o;
       }
       async function openEditor(songId, s) {
@@ -1591,8 +1708,8 @@
         $('ceTitle').textContent = edSong.title || ''; $('ceSub').textContent = sub;
         $('ceKey').value = key; if ($('ceKey').value !== key) $('ceKey').value = '';
         $('ceFmt').value = 'auto'; $('ceText').value = text; edInit = text; edInitKey = $('ceKey').value; edHist = [text]; edArm = 0;
-        ed.classList.remove('show-p'); $('ceTabE').classList.add('on'); $('ceTabP').classList.remove('on');
-        edTools(); edPrev(); ed.classList.remove('hidden');
+        ed._tabSet('E'); ps = null;
+        edTools(); edPrev(); ed.classList.remove('hidden'); edCaret();
       }
       // ===== ใช้ร่วมหน้าค้นหาคอร์ด/คาราโอเกะ: ดึงเนื้อคอร์ดของเพลงในคิวตามคีย์ที่ตั้งไว้ในเซ็ต (อ่านอย่างเดียว ไม่เขียนข้อมูล) =====
       function shiftFor(base, target) {
@@ -1669,7 +1786,7 @@
           const instSec = !(sec.lines || []).some(x => x && x.l && String(x.l).trim());   // ท่อนที่ไม่มีเนื้อร้องเลย (Intro/Instruments)
           (sec.lines || []).forEach(ln => {
             const c = ln.c || '', l = ln.l || '';
-            const toks = c.split(/[\s|]+/).filter(Boolean).filter(isChordTok), a = ln.a;
+            const toks = c.split(/[\s|]+/).filter(Boolean).filter(isChordTok), a = snapA(l, ln.a);
             if (l && a && a.length && a.length === toks.length) {
               const segs = [];
               if (a[0] > 0) segs.push({ c: '', t: l.slice(0, a[0]) });
@@ -2878,7 +2995,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.9.2';
+    const LSH_APP_VER = '2.10.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
