@@ -618,7 +618,7 @@
     let requests = [];                         // เพลงรีเควสที่ยังไม่ได้ใส่คิว (requestStats)
     let showSt = {};                           // rooms/{วง}/showTimer
     const ui = { exId: null, stripTmp: false, stripOpen: true, landOpen: false, landKey: null, wasPrep: undefined, follow: true, ctrlOpen: null, playedOpen: false, editOpen: null, banner: null, dirty: false, dirtyAt: 0, failed: false, saving: false, lastPlay: null, sumOpen: true, sumDetail: false, fs: 20, cols2: false, lyr: false, hold: 0, ov: null, asOn: false, asSpd: 1, keep: null };
-    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cols2 = false; ui.nc = 1; ui.full = false; } catch (e) {}
+    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cmp = !!(window.lshCmp && lshCmp.on()); ui.cols2 = false; ui.nc = 1; ui.full = false; } catch (e) {}
     try { ui.follow = localStorage.getItem('lsh_lv_follow') !== '0'; ui.stripOpen = localStorage.getItem('lsh_lv_strip') !== '0'; ui.qStrip = localStorage.getItem('lsh_qlv_strip') !== '0'; } catch (e) {}
     const lsSave = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const timers = { save: 0, hold: 0, tick: 0, banner: 0, mv: 0 };
@@ -779,7 +779,7 @@
       if (!X || (!item.songId && !isMed(item) && !item.chordId && !item.title)) { none(); return; }
       const pr = docFor(item).then((d) => {
         if (!box.isConnected) return;
-        const a = d.at(item.key); body.innerHTML = X.sectionsHtml(d.rec.s, a.n, a.flat); st.textContent = '';
+        const a = d.at(item.key); body.innerHTML = X.sectionsHtml(d.rec.s, a.n, a.flat, ui.cmp); st.textContent = '';
         try { if (window.lshSticky) lshSticky.paint(body, notesOf(item), { edit: false }); } catch (e) {}
       }).catch((e) => { if (!box.isConnected) return; if (e && e.message === 'notfound') none(); else st.textContent = 'โหลดคอร์ดไม่ได้ (ตรวจสอบอินเทอร์เน็ต แล้วลองใหม่)'; });
       fills.push(pr);
@@ -994,6 +994,7 @@
       clearTimeout(tbTimer); tbTimer = setTimeout(() => b.classList.remove('on'), 6000);
     }
     const onColsResize = () => { const o = ui.nc; colsSync(); if (o !== ui.nc) colsApply(); };
+    const cmpLbl = () => ui.cmp ? 'Compact: ท่อนที่ซ้ำเหลือเป็น ( * ) (แตะเพื่อสลับเป็น Full)' : 'Full: แสดงทุกท่อนเต็ม (แตะเพื่อสลับเป็น Compact)';
     const modeLbl = () => ui.lyr ? 'เนื้ออย่างเดียว (แตะเพื่อสลับเป็นคอร์ด+เนื้อ)' : 'คอร์ด+เนื้อ (แตะเพื่อสลับเป็นเนื้ออย่างเดียว)';
     function expHtml(lead, xid, kept) {
       colsSync();
@@ -1001,6 +1002,7 @@
         '<div class="lv-seg lv-one" data-k="cols"><button type="button" data-v="t" class="on" aria-label="' + colsLbl() + '">' + colsIc() + '</button></div>' +
         '<div class="lv-seg lv-one" data-k="full"><button type="button" data-v="t" class="' + (ui.full ? 'on' : '') + '" aria-label="' + fullLbl() + '">' + (ui.full ? IC.fullx : IC.full) + '</button></div>' +
         '<div class="lv-seg lv-one" data-k="mode"><button type="button" data-v="t" class="on" aria-label="' + modeLbl() + '">' + (ui.lyr ? IC.lyrics : IC.chords) + '</button></div>' +
+        '<div class="lv-seg lv-one lv-cmp" data-k="cmp"><button type="button" data-v="t" class="on" aria-label="' + cmpLbl() + '">' + (ui.cmp ? 'Compact' : 'Full') + '</button></div>' +
         '<div class="lv-seg" data-k="fs"><button type="button" data-v="-">A−</button><button type="button" data-v="+">A+</button></div>' +
         '<div class="lv-seg lv-as" data-k="as" aria-label="เลื่อนคอร์ดอัตโนมัติ"><button type="button" data-v="-" aria-label="ช้าลง">−</button><button type="button" data-v="p" class="' + (ui.asOn ? 'on' : '') + '" aria-label="' + (ui.asOn ? 'หยุดเลื่อนอัตโนมัติ' : 'เลื่อนคอร์ดอัตโนมัติ') + '">' + (ui.asOn ? IC.pause : IC.play) + '</button><button type="button" data-v="+" aria-label="เร็วขึ้น">+</button><span class="lv-spd">x' + ui.asSpd.toFixed(1) + '</span></div></div>' +
         '<div class="lv-status">กำลังโหลดคอร์ด…</div><div class="ch-body" style="font-size:' + ui.fs + 'px"></div></div>';
@@ -1754,11 +1756,17 @@
     function removeItem(id, kind) {
       if (!D) return; const nl = opRemove(D, id, kind || 'del'); if (nl) { if (ui.editOpen === id) ui.editOpen = null; change(nl); }
     }
+    function cmpRefill() {   // 2.11.0: วาดคอร์ดที่เปิดอยู่ใหม่ตามโหมด Full/Compact (คงตำแหน่งเลื่อนไว้)
+      const sc = document.getElementById('lvScroll'), top = sc ? sc.scrollTop : 0;
+      document.querySelectorAll('.lv-exp[data-xid]').forEach((box) => { const x = itemById(box.dataset.xid); if (x) fillChords(box, x); });
+      Promise.all(fills.slice()).then(() => { if (sc) sc.scrollTop = top; });
+    }
     function toggleSeg(btn) {
       const k = btn.parentNode.dataset.k, v = btn.dataset.v;
       if (k === 'cols') { if (window.lshCols) window.lshCols.next(colsW(), ui.fs); }
       else if (k === 'full') { ui.full = !ui.full; if (ui.full) setTimeout(() => { try { const sc = document.getElementById('lvScroll'); if (sc) sc.scrollTop = 0; } catch (e) {} }, 60); }
       else if (k === 'mode') { ui.lyr = !ui.lyr; lsSave('lsh_chord_lyr', ui.lyr ? '1' : '0'); }
+      else if (k === 'cmp') { ui.cmp = !ui.cmp; try { lshCmp.set(ui.cmp); } catch (e) {} cmpRefill(); lshToast(ui.cmp ? 'Compact: ท่อนที่ซ้ำเหลือเป็น ( * ) — ดาวที่ท่อนแรก = ท่อนที่เล่นซ้ำ' : 'Full: แสดงทุกท่อนเต็ม', 'ok'); }
       else if (k === 'fs') { ui.fs = Math.max(12, Math.min(40, ui.fs + (v === '+' ? 2 : -2))); lsSave('lsh_chord_fs', String(ui.fs)); }
       else if (k === 'as') {
         if (v === 'p') { if (ui.asOn) asStop(); else asStart(); }
@@ -1770,6 +1778,7 @@
         const bd = exp.querySelector('.ch-body'); if (bd) bd.style.fontSize = ui.fs + 'px';
         const cb = exp.querySelector('[data-k="cols"] button'); if (cb) { cb.innerHTML = colsIc(); cb.setAttribute('aria-label', colsLbl()); }
         const mb = exp.querySelector('[data-k="mode"] button'); if (mb) { mb.innerHTML = ui.lyr ? IC.lyrics : IC.chords; mb.setAttribute('aria-label', modeLbl()); }
+        const kb = exp.querySelector('[data-k="cmp"] button'); if (kb) { kb.textContent = ui.cmp ? 'Compact' : 'Full'; kb.setAttribute('aria-label', cmpLbl()); }
       });
       fullApply();
       requestAnimationFrame(() => { try { document.querySelectorAll('.ch-body').forEach((b) => window.lshSticky && lshSticky.reflow(b)); } catch (e) {} });

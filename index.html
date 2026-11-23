@@ -1353,13 +1353,26 @@
         cacheSet(bk, v); return v;
       }
 
-      function sectionsHtml(secs, n, flat) {
+      // 2.11.0: โหมด Compact — ท่อนที่เนื้อ+คอร์ดซ้ำกันเป๊ะ: ท่อนแรกมีดาว (* / **) ท่อนที่ซ้ำเหลือเป็น ( * ) · ยังคงมี .ch-sec ครบทุกท่อน (โน้ตแปะ/ปากกาอ้างตำแหน่งตามลำดับท่อน)
+      function cmpPlan(secs) {
+        let grp = 0; const sigs = (secs || []).map((sec) => {
+          if (sec.div) { grp++; return null; }
+          const ls = sec.lines || []; if (!ls.some((l) => l && l.l && String(l.l).trim())) return null;
+          return grp + '|' + JSON.stringify([sec._n == null ? '' : sec._n, ls.map((l) => [l.c || '', l.l || '', l.a || 0])]);
+        }), cnt = {}, star = {}, plan = []; let nStar = 0;
+        sigs.forEach((g) => { if (g) cnt[g] = (cnt[g] || 0) + 1; });
+        sigs.forEach((g, i) => { if (!g || cnt[g] < 2) { plan[i] = null; return; } if (star[g]) plan[i] = { rep: star[g] }; else { star[g] = '*'.repeat(++nStar); plan[i] = { star: star[g] }; } });
+        return plan;
+      }
+      function sectionsHtml(secs, n, flat, compact) {
         let h = '', lnN = 0;
-        const n0 = n, flat0 = flat;
-        (secs || []).forEach(sec => {
+        const n0 = n, flat0 = flat, plan = compact ? cmpPlan(secs) : null;
+        (secs || []).forEach((sec, si) => {
           if (sec.div) { h += '<div class="ch-medley-div">' + esc(sec.div) + '</div>'; return; }   // แถบคั่นเพลงย่อยในเมดเลย์
           n = sec._n != null ? sec._n : n0; flat = sec._n != null ? sec._f : flat0;                  // เมดเลย์: แต่ละเพลงย่อยมีคีย์ของตัวเอง
-          h += '<div class="ch-sec"><div class="ch-secname">' + esc(sec.name || '') + '</div>';
+          const pl = plan && plan[si];
+          if (pl && pl.rep) { h += '<div class="ch-sec ch-rep"><div class="ch-secname">' + esc(sec.name || '') + '</div><div class="ch-reptxt">( ' + pl.rep + ' )</div></div>'; lnN += (sec.lines || []).length; return; }
+          h += '<div class="ch-sec"><div class="ch-secname">' + esc(sec.name || '') + (pl && pl.star ? ' <i class="ch-star">' + pl.star + '</i>' : '') + '</div>';
           (sec.lines || []).forEach(ln => {
             const myLn = lnN++, c = ln.c || '', l = ln.l || '';
             const toks = c.split(/[\s|]+/).filter(Boolean).filter(isChordTok), a = snapA(l, ln.a);
@@ -1380,7 +1393,7 @@
       function render() {
         const flat = useFlat((rootIdx(baseKey) + st + 120) % 12, isMinor(baseKey));
         const body = $('chBody');
-        body.innerHTML = sectionsHtml(rec.s, st, flat);
+        body.innerHTML = sectionsHtml(rec.s, st, flat, window.lshCmp.on()); $('chCmp').textContent = window.lshCmp.on() ? 'Compact' : 'Full';
         $('chKey').textContent = (bandKey && rootIdx(bandKey) >= 0 && st === bandShift()) ? bandKey : keyName(baseKey, st);
         $('chKeyNote').textContent = ((bandKey && rootIdx(bandKey) >= 0 && st === bandShift()) ? 'คีย์วง' : (st === 0 ? 'คีย์ต้นฉบับ' : (st > 0 ? '+' : '') + st));
         body.style.fontSize = fs + 'px';
@@ -1405,7 +1418,7 @@
         root = document.createElement('div'); root.id = 'lshChordView'; root.className = 'ch-view hidden';
         root.innerHTML = '<div class="ch-bar"><div class="ch-row1"><button id="chClose" type="button" class="ch-btn" aria-label="ปิด">✕</button><div class="ch-ttl"><div id="chTitle" class="ch-t1"></div><div id="chArtist" class="ch-t2"></div></div></div>' +
           '<div class="ch-row2"><div class="ch-grp"><button id="chDn" type="button" class="ch-btn">♭</button><div class="ch-keybox"><b id="chKey">-</b><span id="chKeyNote"></span></div><button id="chUp" type="button" class="ch-btn">♯</button><button id="chBand" type="button" class="ch-btn ch-sm">คีย์วง</button><button id="chOrig" type="button" class="ch-btn ch-sm">ต้นฉบับ</button></div>' +
-          '<div class="ch-grp"><button id="chMode" type="button" class="ch-btn ch-sm">คอร์ด+เนื้อ</button><button id="chCols" type="button" class="ch-btn ch-sm">1 คอลัมน์</button><button id="chFull" type="button" class="ch-btn ch-sm">เต็มจอ</button></div>' +
+          '<div class="ch-grp"><button id="chMode" type="button" class="ch-btn ch-sm">คอร์ด+เนื้อ</button><button id="chCmp" type="button" class="ch-btn ch-sm" title="Full = ทุกท่อนเต็ม · Compact = ท่อนที่ซ้ำเหลือเป็น ( * )">Full</button><button id="chCols" type="button" class="ch-btn ch-sm">1 คอลัมน์</button><button id="chFull" type="button" class="ch-btn ch-sm">เต็มจอ</button></div>' +
           '<div class="ch-grp"><button id="chFm" type="button" class="ch-btn">A−</button><button id="chFp" type="button" class="ch-btn">A+</button></div>' +
           '<div class="ch-grp"><button id="chSm" type="button" class="ch-btn">−</button><button id="chPlay" type="button" class="ch-btn ch-play">▶</button><button id="chSp" type="button" class="ch-btn">+</button><span id="chSpd" class="ch-spd">x1.0</span></div></div></div>' +
           '<button id="chFullX" type="button" class="ch-fullx" aria-label="ออกจากเต็มจอ">ออกจากเต็มจอ</button><div id="chScroll" class="ch-scroll"><div id="chStatus" class="ch-status"></div><div id="chBody" class="ch-body"></div><div class="ch-end"></div></div>';
@@ -1416,6 +1429,7 @@
         on('chOrig', () => { st = 0; render(); }); on('chBand', () => { st = bandShift(); render(); });
         on('chFm', () => { fs = Math.max(12, fs - 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
         on('chFp', () => { fs = Math.min(44, fs + 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
+        on('chCmp', () => { window.lshCmp.set(!window.lshCmp.on()); render(); lshToast(window.lshCmp.on() ? 'Compact: ท่อนที่ซ้ำเหลือเป็น ( * ) — ดาวที่ท่อนแรก = ท่อนที่เล่นซ้ำ' : 'Full: แสดงทุกท่อนเต็ม', 'ok'); });
         on('chMode', () => { lyr = !lyr; try { localStorage.setItem('lsh_chord_lyr', lyr ? '1' : '0'); } catch (e) {} applyMode(); });
         on('chCols', () => { window.lshCols.next(root.clientWidth || window.innerWidth, fs); applyMode(); });
         on('chFull', () => { full = !full; applyMode(); }); on('chFullX', () => { full = false; applyMode(); });
@@ -2995,7 +3009,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.10.1';
+    const LSH_APP_VER = '2.11.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -3070,6 +3084,7 @@
     })();
 
     // 2.9.0: จำนวนคอลัมน์ของหน้าคอร์ด 1–4 (ค่าที่เลือกไว้ = ความต้องการ · ที่ใช้จริงไม่เกินที่หน้าจอรองรับ: คอลัมน์ละอย่างน้อย ~14 เท่าของขนาดตัวอักษร)
+    window.lshCmp = { on() { try { return localStorage.getItem('lsh_chord_cmp') === '1'; } catch (e) { return false; } }, set(v) { try { localStorage.setItem('lsh_chord_cmp', v ? '1' : '0'); } catch (e) {} } };
     window.lshCols = {
       pref() { let v = 1; try { v = parseInt(localStorage.getItem('lsh_chord_cols'), 10); } catch (e) {} return v >= 1 && v <= 4 ? v : 1; },
       max(w, fs) { return Math.max(1, Math.min(4, Math.floor((w || 0) / (14 * (fs || 20))))); },

@@ -2946,3 +2946,9 @@ body.lsh-noqueue.lsh-page-live > nav { display: none !important; }
 .cp-end .cp-t { min-width:26px; color:var(--text-3, var(--text-2)); font-size:14px; }
 .cp-empty { padding:24px 8px; color:var(--text-2); }
 .ch-seg.ce-hl { background:var(--live-soft); border-radius:6px; box-shadow:0 0 0 2px var(--live-line); }
+
+/* 2.11.0 Compact: ดาวบนท่อนแรกที่ซ้ำ + บรรทัด ( * ) ของท่อนที่ซ้ำ */
+.ch-star { font-style:normal; color:var(--live); font-weight:800; }
+.ch-sec.ch-rep { margin-bottom:6px; }
+.ch-reptxt { color:var(--text-2); font-weight:700; letter-spacing:.04em; }
+.lv-seg.lv-cmp button { width:auto; padding:0 12px; font-size:13px; }
