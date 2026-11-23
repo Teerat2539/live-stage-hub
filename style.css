@@ -2952,3 +2952,9 @@ body.lsh-noqueue.lsh-page-live > nav { display: none !important; }
 .ch-sec.ch-rep { margin-bottom:6px; }
 .ch-reptxt { color:var(--text-2); font-weight:700; letter-spacing:.04em; }
 .lv-seg.lv-cmp button { width:auto; padding:0 12px; font-size:13px; }
+
+/* 2.12.0 โหมดเต็มจอ: ปุ่มเต็มจอที่หัวแอพ (เฉพาะหน้า Live/Quick Live) + จุดแดงตอนเน็ตหลุด */
+header .hdr-fs { display: none; color: var(--text-2); }
+body.lsh-page-live header .hdr-fs { display: inline-flex; }
+.off-dot { display: none; position: fixed; top: calc(env(safe-area-inset-top, 0px) + 4px); left: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--danger, #ff5d5d); box-shadow: 0 0 0 3px rgba(255,93,93,.28); z-index: 2000; pointer-events: none; }
+body.lsh-chord-full.lsh-offline .off-dot { display: block; }
