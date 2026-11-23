@@ -37,18 +37,22 @@
       });
       return loading[id];
     }
-    function get() { var t = rd('lsh_theme', 'dark'), f = rd('lsh_font', 'default'); return { theme: t === 'light' ? 'light' : 'dark', font: byId(f).id }; }
+    var CT = [{"id":"mint","name":"มินต์เวที","dark":{"bg":"#090A0E","live":"#2EF2B8","req":"#FF5FD2","surface":"#12141B"},"light":{"bg":"#F3F5F9","live":"#0A8F6A","req":"#C2188F","surface":"#FFFFFF"}},{"id":"violet","name":"ม่วงราตรี","dark":{"bg":"#0B090E","live":"#A98BFF","req":"#FF5FD2","surface":"#15121B"},"light":{"bg":"#F5F3F9","live":"#6D3FE0","req":"#C2188F","surface":"#FFFFFF"}},{"id":"blue","name":"ฟ้าครามลึก","dark":{"bg":"#090B0E","live":"#5CB0FF","req":"#FF5FD2","surface":"#12161B"},"light":{"bg":"#F3F6F9","live":"#1768D1","req":"#C2188F","surface":"#FFFFFF"}},{"id":"forest","name":"เขียวป่า","dark":{"bg":"#0A0D0B","live":"#6FD65B","req":"#FF5FD2","surface":"#131A15"},"light":{"bg":"#F4F8F5","live":"#2A7519","req":"#C2188F","surface":"#FFFFFF"}},{"id":"sakura","name":"ชมพูซากุระ","dark":{"bg":"#0D0A0B","live":"#FF8CC0","req":"#B084FF","surface":"#1A1316"},"light":{"bg":"#F8F4F6","live":"#C92A64","req":"#7C3AED","surface":"#FFFFFF"}},{"id":"copper","name":"ทองแดงอุ่น","dark":{"bg":"#0D0B0A","live":"#E39A72","req":"#FF5FD2","surface":"#191614"},"light":{"bg":"#F8F6F4","live":"#A8552B","req":"#C2188F","surface":"#FFFFFF"}},{"id":"silver","name":"เทาเงินมินิมอล","dark":{"bg":"#0B0B0C","live":"#C7CEDB","req":"#FF5FD2","surface":"#151618"},"light":{"bg":"#F5F6F7","live":"#475066","req":"#C2188F","surface":"#FFFFFF"}}];
+    function ctById(id) { for (var i = 0; i < CT.length; i++) if (CT[i].id === id) return CT[i]; return CT[0]; }
+    function get() { var t = rd('lsh_theme', 'dark'), f = rd('lsh_font', 'default'), c = rd('lsh_ctheme', 'mint'); return { theme: t === 'light' ? 'light' : 'dark', font: byId(f).id, ctheme: ctById(c).id }; }
     function apply() {
       var c = get(), r = document.documentElement;
       if (c.theme === 'light') r.setAttribute('data-theme', 'light'); else r.removeAttribute('data-theme');
+      if (c.ctheme !== 'mint') r.setAttribute('data-ctheme', c.ctheme); else r.removeAttribute('data-ctheme');
       var st = stack(c.font); if (st) r.style.setProperty('--font', st); else r.style.removeProperty('--font');
-      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', c.theme === 'light' ? '#F3F5F9' : '#0a0b0f');
+      var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', ctById(c.ctheme)[c.theme === 'light' ? 'light' : 'dark'].bg);
       if (c.font !== 'default') ensureFont(c.font).then(function(ok) {
         if (!ok) { r.style.removeProperty('--font'); if (window.lshToast) window.lshToast('โหลดฟอนต์ไม่ได้ ใช้ฟอนต์เริ่มต้นไปก่อน', 'warn'); }
       });
     }
-    function save(font, theme) { wr('lsh_font', byId(font).id); wr('lsh_theme', theme === 'light' ? 'light' : 'dark'); apply(); }
-    window.lshDisplay = { DEFAULT_STACK: "'Inter'," + TAIL, FONTS: FONTS, get: get, stack: stack, ensureFont: ensureFont, apply: apply, save: save };
+    function save(font, theme, ctheme) { wr('lsh_font', byId(font).id); wr('lsh_theme', theme === 'light' ? 'light' : 'dark'); if (ctheme !== undefined) wr('lsh_ctheme', ctById(ctheme).id); apply(); }
+    window.lshDisplay = { CTHEMES: CT, DEFAULT_STACK: "'Inter'," + TAIL, FONTS: FONTS, get: get, stack: stack, ensureFont: ensureFont, apply: apply, save: save };
+    try { apply(); } catch (e) {}
     window.addEventListener('DOMContentLoaded', apply);
     apply();
   })();
@@ -3010,7 +3014,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.12.0';
+    const LSH_APP_VER = '2.13.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;

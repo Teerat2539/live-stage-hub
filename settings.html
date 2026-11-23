@@ -115,6 +115,11 @@
   <!-- ================= TAB: การแสดงผล (ฟอนต์ — เก็บในเครื่องนี้เท่านั้น; โหมดสีอยู่ที่เมนูแฮมเบอร์เกอร์) ================= -->
   <div id="tab-display" class="settings-content hidden">
     <div class="settings-card">
+      <h3>ธีมสี</h3>
+      <p class="dsp-note">เปลี่ยนสีทั้งแอพ ใช้ได้ทั้งโหมดกลางวันและกลางคืน · ใช้กับเครื่องนี้เท่านั้น สีแดง/ส้ม/เทา และสีแฟลชเตือนจะคงเดิมทุกธีม</p>
+      <div id="dspThemes" class="dsp-themes" role="radiogroup" aria-label="ธีมสี"></div>
+    </div>
+    <div class="settings-card">
       <h3>ฟอนต์</h3>
       <p class="dsp-note">ใช้กับเครื่องนี้เท่านั้น ไม่กระทบสมาชิกคนอื่น</p>
       <div id="dspFonts" class="dsp-fonts" role="radiogroup" aria-label="ฟอนต์"></div>
@@ -487,19 +492,23 @@
     (function() {
       const D = window.lshDisplay; if (!D) return;
       const $ = (id) => document.getElementById(id);
-      let saved = D.get(), sel = { font: saved.font, theme: saved.theme }, tok = 0;
+      let saved = D.get(), sel = { font: saved.font, theme: saved.theme, ctheme: saved.ctheme }, tok = 0;
       function paintPreview() {
         ['dspPvMon', 'dspPvChord'].forEach(id => {
           const el = $(id); if (!el) return;
           el.setAttribute('data-theme', sel.theme);
+          if (sel.ctheme && sel.ctheme !== 'mint') el.setAttribute('data-ctheme', sel.ctheme); else el.removeAttribute('data-ctheme');
           el.style.setProperty('--font', D.stack(sel.font) || D.DEFAULT_STACK);
         });
       }
       function render() {
         $('dspFonts').innerHTML = D.FONTS.map(f => '<button type="button" role="radio" class="dsp-font' + (f.id === sel.font ? ' on' : '') + '" aria-checked="' + (f.id === sel.font) + '" data-f="' + f.id + '"><span class="dsp-dot"></span><span class="dsp-fn">' + f.name + '</span></button>').join('');
-        $('dspSave').disabled = (sel.font === saved.font && sel.theme === saved.theme);
+        const md = D.get().theme === 'light' ? 'light' : 'dark';
+        $('dspThemes').innerHTML = D.CTHEMES.map(c => { const p = c[md]; return '<button type="button" role="radio" class="dsp-th' + (c.id === sel.ctheme ? ' on' : '') + '" aria-checked="' + (c.id === sel.ctheme) + '" data-c="' + c.id + '"><span class="dsp-sw"><i style="background:' + p.surface + '"></i><i style="background:' + p.live + '"></i><i style="background:' + p.req + '"></i></span><span class="dsp-fn">' + c.name + '</span></button>'; }).join('');
+        $('dspSave').disabled = (sel.font === saved.font && sel.theme === saved.theme && sel.ctheme === saved.ctheme);
         paintPreview();
       }
+      $('dspThemes').onclick = (e) => { const b = e.target.closest('.dsp-th'); if (!b) return; sel.ctheme = b.dataset.c; render(); };
       $('dspFonts').onclick = async (e) => {
         const b = e.target.closest('.dsp-font'); if (!b) return;
         const id = b.dataset.f, my = ++tok, prev = sel.font;
@@ -511,9 +520,9 @@
         else sel.font = id;
         render();
       };
-      $('dspCancel').onclick = () => { tok++; saved = D.get(); sel = { font: saved.font, theme: saved.theme }; render(); };
-      $('dspSave').onclick = () => { D.save(sel.font, D.get().theme); saved = D.get(); render(); lshToast('บันทึกการแสดงผลแล้ว', 'ok'); };
-      window.loadDisplayTab = function() { tok++; saved = D.get(); sel = { font: saved.font, theme: saved.theme }; render(); };
+      $('dspCancel').onclick = () => { tok++; saved = D.get(); sel = { font: saved.font, theme: saved.theme, ctheme: saved.ctheme }; render(); };
+      $('dspSave').onclick = () => { D.save(sel.font, D.get().theme, sel.ctheme); saved = D.get(); render(); lshToast('บันทึกการแสดงผลแล้ว', 'ok'); };
+      window.loadDisplayTab = function() { tok++; saved = D.get(); sel = { font: saved.font, theme: saved.theme, ctheme: saved.ctheme }; render(); };
       render();
     })();
 

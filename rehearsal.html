@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="style.css">
   <style>
     /* ===== หน้า Live (2.0): รวมหน้าคอร์ด + หน้าจัดคิว — ใช้ตัวแปรสีเดิมจาก style.css ===== */
-    .lv { --set-1:var(--c-5b8cff); --set-2:var(--c-f5a524); --set-3:var(--c-3ddc84); --set-4:var(--c-b084ff); --set-5:var(--c-22d3ee); --live:var(--c-35e6c0); --live-ink:var(--c-0a0c10); --live-soft:rgba(53,230,192,.12); --live-line:rgba(53,230,192,.6); --bg:var(--c-0a0c10); --surface:var(--c-12151b); --surface-2:var(--c-171b23); --surface-3:var(--c-1f242e); --line:var(--c-232832); --line-strong:var(--c-2a303c); --text:var(--c-eef1f6); --text-2:var(--c-c4cad6); --text-3:var(--c-8a93a3); --next:var(--c-f5a524); --next-ink:var(--c-0a0c10); --next-soft:rgba(245,165,36,.14); --danger:var(--c-ff6b6b); --danger-soft:rgba(255,107,107,.14); --request:var(--c-ff5fd2); --request-soft:rgba(255,95,210,.14); background: var(--bg); position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; color: var(--text); }
+    .lv { --set-1:var(--c-5b8cff); --set-2:var(--c-f5a524); --set-3:var(--c-3ddc84); --set-4:var(--c-b084ff); --set-5:var(--c-22d3ee); --live:var(--c-35e6c0); --live-ink:var(--c-0a0c10); --live-soft:rgba(var(--live-rgb),.12); --live-line:rgba(var(--live-rgb),.6); --bg:var(--c-0a0c10); --surface:var(--c-12151b); --surface-2:var(--c-171b23); --surface-3:var(--c-1f242e); --line:var(--c-232832); --line-strong:var(--c-2a303c); --text:var(--c-eef1f6); --text-2:var(--c-c4cad6); --text-3:var(--c-8a93a3); --next:var(--c-f5a524); --next-ink:var(--c-0a0c10); --next-soft:rgba(245,165,36,.14); --danger:var(--c-ff6b6b); --danger-soft:rgba(255,107,107,.14); --request:var(--c-ff5fd2); --request-soft:rgba(255,95,210,.14); background: var(--bg); position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; height: 100%; color: var(--text); }
     .lv * { box-sizing: border-box; }
     .lv button { font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
     .lv .lv-top { display: flex; gap: 10px; padding: 12px 16px 0; flex: none; }
@@ -113,9 +113,9 @@
     .lv-btn.req { flex: 1; border-color: var(--request); background: var(--request-soft); color: var(--request); font-weight: 700; }
     .lv-btn.ins { flex: 1; background: var(--surface-3); border: 1px solid var(--text-2); color: var(--text); }
     .lv-btn.save { background: var(--live); border-color: var(--live); color: var(--live-ink); font-weight: 700; }
-    .lv-btn.save.ring { box-shadow: 0 0 0 3px rgba(46,242,184,.55), 0 0 0 7px rgba(46,242,184,.22); animation: lvRing 1s ease-in-out infinite; }
+    .lv-btn.save.ring { box-shadow: 0 0 0 3px rgba(var(--live-rgb),.55), 0 0 0 7px rgba(var(--live-rgb),.22); animation: lvRing 1s ease-in-out infinite; }
     .lv-btn.save.fail { background: var(--danger); border-color: var(--danger); color: #ffffff; }
-    @keyframes lvRing { 50% { box-shadow: 0 0 0 1px rgba(46,242,184,.2), 0 0 0 3px rgba(46,242,184,.1); } }
+    @keyframes lvRing { 50% { box-shadow: 0 0 0 1px rgba(var(--live-rgb),.2), 0 0 0 3px rgba(var(--live-rgb),.1); } }
     .lv-badge { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--request); color: var(--bg); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 3px rgba(255,95,210,.35); }
     /* รายการ */
     .lv-list { padding: 0 16px; display: flex; flex-direction: column; gap: 8px; }
@@ -206,7 +206,7 @@
     .lv-pc svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     .lv-ptab { width: 40px; height: 56px; border-radius: 28px 0 0 28px; margin-right: -14px; border: 1px solid var(--c-2a303c); border-right: 0; background: var(--c-171b23); display: flex; align-items: center; justify-content: center; padding: 0; color: var(--text-2); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
     .lv-ptab svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-    .lv-fab.ring { box-shadow: 0 0 0 3px rgba(46,242,184,.55), 0 0 0 7px rgba(46,242,184,.22); }
+    .lv-fab.ring { box-shadow: 0 0 0 3px rgba(var(--live-rgb),.55), 0 0 0 7px rgba(var(--live-rgb),.22); }
     .lv-fab:disabled { opacity: .35; }
     .lv-cap { height: 64px; padding: 0 24px; border-radius: 32px; border: 0; background: var(--c-e8a838); color: var(--c-0a0c10); font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
     .lv-cap svg { width: 24px; height: 24px; fill: currentColor; }
@@ -346,8 +346,8 @@
     .rh-card .rh-chev { flex: none; align-self: center; width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-3); padding: 0; display: flex; align-items: center; justify-content: center; }
     .rh-card .rh-chev svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; transition: transform .15s; }
     .rh-card .rh-chev.on svg { transform: rotate(180deg); }
-    .rh-card.playing { box-shadow: 0 0 0 1px var(--live), 0 0 18px rgba(53,230,192,.45); animation: rhGlow 2.4s ease-in-out infinite; }
-    @keyframes rhGlow { 50% { box-shadow: 0 0 0 1px var(--live), 0 0 6px rgba(53,230,192,.2); } }
+    .rh-card.playing { box-shadow: 0 0 0 1px var(--live), 0 0 18px rgba(var(--live-rgb),.45); animation: rhGlow 2.4s ease-in-out infinite; }
+    @keyframes rhGlow { 50% { box-shadow: 0 0 0 1px var(--live), 0 0 6px rgba(var(--live-rgb),.2); } }
     .rh-card .rh-meta { display: flex; gap: 6px; align-items: center; margin-top: 2px; flex-wrap: wrap; }
     .rh-card .rh-pl { font-size: 11px; color: var(--text-3); border: 1px solid var(--line); border-radius: 6px; padding: 0 6px; }
     .rh-card .rh-note { font-size: 12px; color: var(--next); margin-top: 3px; }
