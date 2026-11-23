@@ -175,10 +175,20 @@
     .lv-exp.cols2 .ch-body { column-count: 2; column-gap: 24px; column-rule: 1px solid var(--line); }
     .lv-exp[data-nc="3"] .ch-body { column-count: 3; } .lv-exp[data-nc="4"] .ch-body { column-count: 4; }
     /* 2.9.0: เนื้อร้องที่ยาวเกินคอลัมน์ขึ้นบรรทัดใหม่ในคอลัมน์เดียวกัน (ไม่ล้นทับคอลัมน์ข้างๆ) · ท่อนไม่ถูกตัดข้ามคอลัมน์ */
-    body.lsh-chord-full header { display: none !important; }
-    .lv.full .lv-top, .lv.full #lvStrip, .lv.full #lvActs { display: none !important; }
-    .lv.full .lv-card.open .lv-art { font-size: 0; } .lv.full .lv-card.open .lv-art .lv-key { font-size: 13px; }
-    .lv.full .lv-card.open .lv-tag, .lv.full .lv-card.open .lv-ic { display: none; }
+    /* 2.9.1 เต็มจอ: ซ่อนทุกอย่างบนล่าง เหลือเนื้อคอร์ดของเพลงที่เปิด + ปุ่มออก + ปุ่มเลื่อนเพลงเล็กโปร่งแสง */
+    body.lsh-chord-full header, body.lsh-chord-full > nav, body.lsh-chord-full #lshNetBanner { display: none !important; }
+    .lv.full .lv-top, .lv.full #lvStrip, .lv.full #lvActs, .lv.full #rhAct, .lv.full #lvBanner { display: none !important; }
+    .lv.full .lv-list > :not(.fx) { display: none !important; }
+    .lv.full .lv-card.open > .lv-main, .lv.full .lv-prog, .lv.full .lv-tools, .lv.full .lv-as, .lv.full .lv-status:empty { display: none !important; }
+    .lv.full .lv-card.open { border-color: transparent; background: transparent; }
+    .lv.full .lv-exp { margin-top: 0; }
+    .lv.full .lv-ctrl { opacity: .5; transform: scale(.82); transform-origin: right bottom; }
+    .lv-fullx { display: none; }
+    .lv.full .lv-fullx { display: flex; align-items: center; gap: 6px; position: absolute; top: 8px; right: 10px; z-index: 30; height: 32px; padding: 0 12px; border-radius: 16px; border: 1px solid var(--line-strong); background: var(--c-0f1218); color: var(--text-2); font-size: 12px; font-weight: 700; opacity: .6; cursor: pointer; font-family: inherit; }
+    .lv-fullx svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .lv-fulltb { position: absolute; left: 12px; right: 12px; top: 8px; z-index: 40; padding: 10px 14px; border-radius: 12px; background: var(--c-0f1218); border: 1px solid var(--live); color: var(--text); font-size: 15px; font-weight: 700; display: none; }
+    .lv-fulltb b { color: var(--live); margin-right: 8px; font-size: 12px; }
+    .lv.full .lv-fulltb.on { display: block; }
     .lv-exp .ch-t { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
     .lv-exp .ch-line { break-inside: avoid; } .lv-exp .ch-sec { break-inside: avoid; } .lv-exp .ch-secname { break-after: avoid; }
     /* ปุ่มลอยมุมขวาล่าง */
@@ -424,7 +434,7 @@
     const nowMs = () => Date.now();
     const lsSave = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const ui = { exId: null, toolId: null, follow: true, stripOpen: true, fs: 20, cols2: false, lyr: false, ov: null, lastPlayAt: null, closing: false, undo: null, addAfter: null, deferred: false, pen: null, penOpen: false, drawing: false, hlSeen: null };
-    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cols2 = false; ui.nc = 1; ui.full = localStorage.getItem('lsh_chord_full') === '1'; ui.follow = localStorage.getItem('lsh_rh_follow') !== '0'; ui.stripOpen = localStorage.getItem('lsh_rh_strip') !== '0'; } catch (e) {}
+    try { ui.fs = parseInt(localStorage.getItem('lsh_chord_fs'), 10) || 20; ui.lyr = localStorage.getItem('lsh_chord_lyr') === '1'; ui.cols2 = false; ui.nc = 1; ui.full = false; ui.follow = localStorage.getItem('lsh_rh_follow') !== '0'; ui.stripOpen = localStorage.getItem('lsh_rh_strip') !== '0'; } catch (e) {}
     let N = null, disposed = false, nodeOff = null, actTimer = 0, undoTimer = 0, dt = {}, fills = [];
     const IC = {
       plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
@@ -522,6 +532,9 @@
     function fullApply() {   // 2.9.0: เต็มจอเฉพาะตอนมีการ์ดคอร์ดเปิดอยู่
       const on = !!ui.full && !!document.querySelector('.lv-exp'), r = document.getElementById('lvRoot');
       if (r) r.classList.toggle('full', on); try { document.body.classList.toggle('lsh-chord-full', on); } catch (e) {}
+      document.querySelectorAll('.lv-list > .fx').forEach((c) => c.classList.remove('fx'));
+      if (on) { document.querySelectorAll('.lv-exp').forEach((e) => { const c = e.closest('.lv-list > *'); if (c) c.classList.add('fx'); }); }
+      if (r && !document.getElementById('lvFullX')) { const x = document.createElement('button'); x.type = 'button'; x.id = 'lvFullX'; x.className = 'lv-fullx'; x.setAttribute('aria-label', 'ออกจากเต็มจอ'); x.innerHTML = IC.fullx + '<span>ออกจากเต็มจอ</span>'; x.onclick = () => { ui.full = false; fullApply(); }; r.appendChild(x); }
       document.querySelectorAll('.lv-exp [data-k="full"] button').forEach((b) => { b.innerHTML = ui.full ? IC.fullx : IC.full; b.setAttribute('aria-label', fullLbl()); b.classList.toggle('on', !!ui.full); });
     }
     const onColsResize = () => { const o = ui.nc; colsSync(); if (o !== ui.nc) colsApply(); };
@@ -539,7 +552,7 @@
     function toggleSeg(btn) {
       const k = btn.parentNode.dataset.k, v = btn.dataset.v;
       if (k === 'cols') { if (window.lshCols) window.lshCols.next(colsW(), ui.fs); }
-      else if (k === 'full') { ui.full = !ui.full; lsSave('lsh_chord_full', ui.full ? '1' : '0'); if (ui.full) setTimeout(() => { try { const c = btn.closest('.lv-card, .lv-exp'); if (c && c.scrollIntoView) c.scrollIntoView({ block: 'start' }); } catch (e) {} }, 60); }
+      else if (k === 'full') { ui.full = !ui.full; if (ui.full) setTimeout(() => { try { const sc = document.getElementById('lvScroll'); if (sc) sc.scrollTop = 0; } catch (e) {} }, 60); }
       else if (k === 'mode') { ui.lyr = !ui.lyr; lsSave('lsh_chord_lyr', ui.lyr ? '1' : '0'); }
       else if (k === 'fs') { ui.fs = Math.max(12, Math.min(40, ui.fs + (v === '+' ? 2 : -2))); lsSave('lsh_chord_fs', String(ui.fs)); }
       colsSync(); if (ui.cols2 && typeof asStop === 'function') { try { asStop(); } catch (e) {} }

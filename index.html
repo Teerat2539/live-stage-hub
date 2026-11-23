@@ -2865,7 +2865,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.9.0';
+    const LSH_APP_VER = '2.9.1';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -3836,6 +3836,7 @@
 
     async function loadPage(pageName) {
       if (pageName === 'search' || pageName === 'queue') pageName = 'live';
+      try { if (window.lshPageGuard && pageName !== 'live' && window.lshPageGuard(pageName)) return; } catch (e) {}   // 2.9.1: Quick Live มีสิ่งที่ยังไม่บันทึก → ถามก่อนออก
       if (window.lshHome && window.lshHome.homeOnly() && (pageName === 'monitor' || pageName === 'talkback')) {   // 2.8: ไม่มีคิว → หน้าโฮม
         pageName = 'live';
         localStorage.setItem('lsh_last_page', 'live');
