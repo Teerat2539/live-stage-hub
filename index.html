@@ -301,6 +301,65 @@
       return r;
     };
 
+    // ===== แจ้งเตือนท็อคแบค (2.14): ป้ายเด้งลงจากด้านบนแบบ iPhone ทุกหน้า + ปี๊บสั้น =====
+    // ไม่เตือนข้อความที่ตัวเองส่ง · ข้ามหน้า Monitor และ Live ตอนเต็มจอ (มีการแจ้งเตือนของตัวเองอยู่แล้ว)
+    window.lshTbNotify = (function() {
+      const SND_KEY = 'lsh_tb_notify_sound';
+      let ref = null, cb = null, el = null, hideT = 0, n = 0, actx = null;
+      const soundOn = () => localStorage.getItem(SND_KEY) !== '0';
+      const myName = () => { try { return (JSON.parse(localStorage.getItem('lsh_session') || '{}').nickname || '').trim(); } catch (e) { return ''; } };
+      const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      // iPhone เล่นเสียงได้หลังผู้ใช้แตะจอครั้งแรกเท่านั้น: ปลดล็อกเสียงตอนแตะครั้งแรก
+      document.addEventListener('pointerdown', function unlock() {
+        try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
+        document.removeEventListener('pointerdown', unlock, true);
+      }, true);
+      function beep() {
+        if (!soundOn()) return;
+        try {
+          actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+          if (actx.state === 'suspended') actx.resume();
+          const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain();
+          o.type = 'sine'; o.frequency.value = 988;
+          g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+          o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.22);
+        } catch (e) {}
+      }
+      function hide() { clearTimeout(hideT); n = 0; if (el) el.classList.remove('on'); }
+      function show(m) {
+        if (!el) {
+          el = document.createElement('div'); el.id = 'lshTbBanner'; el.className = 'tbn'; el.setAttribute('role', 'alert');
+          el.addEventListener('click', hide);
+          let y0 = null;   // ปัดขึ้นเพื่อปิด
+          el.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+          el.addEventListener('touchmove', (e) => { if (y0 != null && e.touches[0].clientY - y0 < -20) { y0 = null; hide(); } }, { passive: true });
+          document.body.appendChild(el);
+        }
+        n = el.classList.contains('on') ? n + 1 : 1;
+        el.innerHTML = '<img src="icon-192.png" alt=""><div class="tbn-b"><div class="tbn-h"><b>ท็อคแบค · ' + esc(((m.emoji || '') + ' ' + (m.sender || 'ระบบ')).trim()) + '</b><span>' + (n > 1 ? '+' + (n - 1) + ' · ' : '') + 'ตอนนี้</span></div><div class="tbn-m">' + esc(m.message) + '</div></div>';
+        el.classList.add('on');
+        clearTimeout(hideT); hideT = setTimeout(hide, 6000);
+        beep();
+      }
+      function onMsg(m) {
+        if (!m || !m.message) return;
+        if (String(m.sender || '').trim() === myName()) return;
+        if (document.getElementById('monitorTalkbackText') || document.body.classList.contains('lsh-chord-full')) return;
+        show(m);
+      }
+      function bind(room) {
+        unbind();
+        if (!room || typeof db === 'undefined' || !db || !db.ref) return;
+        let ready = false;   // ข้อความเก่าที่มีอยู่ก่อนเปิดแอป ไม่ต้องเตือน (Firebase ส่ง child_added ของเดิมก่อน value เสมอ)
+        ref = db.ref('rooms/' + room + '/talkbacks').limitToLast(1);
+        cb = (snap) => { if (ready) onMsg(snap.val()); };
+        ref.on('child_added', cb);
+        ref.once('value', () => { ready = true; });
+      }
+      function unbind() { if (ref && cb) { try { ref.off('child_added', cb); } catch (e) {} } ref = cb = null; hide(); }
+      return { bind: bind, unbind: unbind, soundKey: SND_KEY, test: show };
+    })();
+
     // ======================================================================
     // ชิ้นส่วนกลาง: หน้าต่างรายละเอียดเพลง + ป๊อปอัพแก้ไข/เพิ่มเพลง (ใช้ร่วม songs.html และ setlists.html)
     // โค้ดย้ายมาจาก songs.html ตรรกะเดิม: บันทึกที่ songs/{id} ด้วย set({title,artist,key,bpm}) เหมือนเดิม
@@ -2390,7 +2449,8 @@
       document.addEventListener('focusin', (e) => { if (e.target._clr) sync(e.target); });
       new MutationObserver((muts) => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) scan(n); })))
         .observe(document.body, { childList: true, subtree: true });
-      setInterval(() => tracked.forEach(sync), 300); // ครอบคลุมกรณีโค้ดตั้งค่า value ตรงๆ / หน้าต่างเพิ่งเปิด
+      // ครอบคลุมกรณีโค้ดตั้งค่า value ตรงๆ / หน้าต่างเพิ่งเปิด · ข้ามช่องว่างที่ปุ่มซ่อนอยู่แล้ว (ไม่ต้องวัดตำแหน่งบนจอทุก 0.3 วิ)
+      setInterval(() => { if (document.hidden) return; tracked.forEach((inp) => { if (!inp.isConnected || inp.value !== '' || inp._clr.style.display !== 'none') sync(inp); }); }, 300);
       scan(document.body);
     })();
     // ท็อคแบคล่าสุดของแถบบน (ใช้ร่วมจัดคิว/ค้นหาคอร์ด/ท็อคแบค): อ่านจากรายการ talkbacks ตัวล่าสุด แยกผู้ส่งกับข้อความ
@@ -2513,6 +2573,7 @@
         room = r;
         if (window.lshAutoAdv) window.lshAutoAdv.bind(r); // เลื่อนเพลงอัตโนมัติ: ผูกห้องพร้อมตัวจับเวลาโชว์
         if (window.lshHome) window.lshHome.bind(r);       // 2.8: รู้ว่ามีคิวหรือยัง (ซ่อนแถบเมนู/ปุ่มโฮม)
+        if (window.lshTbNotify) window.lshTbNotify.bind(r);   // 2.14: ป้ายแจ้งเตือนท็อคแบคทุกหน้า
         if (typeof db === 'undefined' || !db || !db.ref) return;
         ref = db.ref('rooms/' + room + '/showTimer');
         cb = (snap) => { st = Object.assign({}, DEFAULT, snap.val() || {}); render(); };
@@ -2523,6 +2584,7 @@
       function unbind() {
         if (window.lshAutoAdv) window.lshAutoAdv.unbind();
         if (window.lshHome) window.lshHome.unbind();
+        if (window.lshTbNotify) window.lshTbNotify.unbind();
         if (ref && cb) { try { ref.off('value', cb); } catch (e) {} }
         clearInterval(tick); ref = cb = tick = null; room = null; st = Object.assign({}, DEFAULT); render();
       }
@@ -3014,7 +3076,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '2.13.0';
+    const LSH_APP_VER = '2.14.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -3985,7 +4047,16 @@
       loadPage(pageName);
     }
 
+    // จำไฟล์หน้าที่โหลดแล้วไว้ในหน่วยความจำ: สลับหน้าซ้ำไม่ต้องรอเน็ต (รีโหลดแอป/อัปเดตเวอร์ชันจะได้ไฟล์ใหม่)
+    const lshPageHtml = new Map();
+    function lshGetPage(name) {
+      if (!lshPageHtml.has(name)) lshPageHtml.set(name, fetch(name + '.html').then((r) => { if (!r.ok) throw new Error('ยังไม่มีไฟล์ ' + name + '.html'); return r.text(); }).catch((e) => { lshPageHtml.delete(name); throw e; }));
+      return lshPageHtml.get(name);
+    }
+    let lshLoadSeq = 0;   // กดเมนูรัวๆ: ใช้เฉพาะหน้าที่กดล่าสุด ไม่ให้ 2 หน้าซ้อนกัน
+
     async function loadPage(pageName) {
+      const seq = ++lshLoadSeq;
       if (pageName === 'search' || pageName === 'queue') pageName = 'live';
       try { if (window.lshPageGuard && pageName !== 'live' && window.lshPageGuard(pageName)) return; } catch (e) {}   // 2.9.1: Quick Live มีสิ่งที่ยังไม่บันทึก → ถามก่อนออก
       if (window.lshHome && window.lshHome.homeOnly() && (pageName === 'monitor' || pageName === 'talkback')) {   // 2.8: ไม่มีคิว → หน้าโฮม
@@ -4026,9 +4097,8 @@
       window.lshWaitPage(pageName);
 
       try {
-        const response = await fetch(pageName + '.html');
-        if (!response.ok) throw new Error('ยังไม่มีไฟล์ ' + pageName + '.html');
-        const html = await response.text();
+        const html = await lshGetPage(pageName);
+        if (seq !== lshLoadSeq) return;
         container.innerHTML = html;
 
         const scripts = Array.from(container.querySelectorAll('script'));
@@ -4049,12 +4119,15 @@
         }
 
       } catch (err) {
+        if (seq !== lshLoadSeq) return;
         container.innerHTML = `<p style="color:var(--c-ef4444);text-align:center;margin-top:20px">เกิดข้อผิดพลาด: ${err.message}</p>`;
         window.lshReady();
       }
       // หน้าที่ไม่รอข้อมูลจาก Firebase (ตั้งค่า) ให้ซ่อนทันทีหลังโหลดเสร็จ
       if (pageName === 'settings') window.lshReady();
       try { if (window.lshTour) window.lshTour.auto(pageName); } catch (e) {}
+      // โหลดหน้าในแถบเมนูล่างเตรียมไว้ล่วงหน้า ตอนเครื่องว่าง
+      setTimeout(() => ['monitor', 'live', 'talkback'].forEach((n) => lshGetPage(n).catch(() => {})), 1500);
     }
 
     // เปิดหน้าต่าง Pop-up ประวัติเพลงรีเควส

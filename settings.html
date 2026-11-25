@@ -115,6 +115,14 @@
   <!-- ================= TAB: การแสดงผล (ฟอนต์ — เก็บในเครื่องนี้เท่านั้น; โหมดสีอยู่ที่เมนูแฮมเบอร์เกอร์) ================= -->
   <div id="tab-display" class="settings-content hidden">
     <div class="settings-card">
+      <h3>แจ้งเตือนท็อคแบค</h3>
+      <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+        <div style="flex:1"><div style="font-weight:700;font-size:15px">เสียงปี๊บเมื่อมีท็อคแบคใหม่</div><div style="font-size:12px;color:var(--c-aaaaaa);margin-top:2px">ป้ายแจ้งเตือนยังเด้งตามปกติ · ใช้กับเครื่องนี้เท่านั้น</div></div>
+        <label class="switch"><input type="checkbox" id="tbnSound" onchange="localStorage.setItem(window.lshTbNotify.soundKey, this.checked ? '1' : '0')"><span class="slider"></span></label>
+      </div>
+      <script>(function() { const c = document.getElementById('tbnSound'); if (c && window.lshTbNotify) c.checked = localStorage.getItem(window.lshTbNotify.soundKey) !== '0'; })();</script>
+    </div>
+    <div class="settings-card">
       <h3>ธีมสี</h3>
       <p class="dsp-note">เปลี่ยนสีทั้งแอพ ใช้ได้ทั้งโหมดกลางวันและกลางคืน · ใช้กับเครื่องนี้เท่านั้น สีแดง/ส้ม/เทา และสีแฟลชเตือนจะคงเดิมทุกธีม</p>
       <div id="dspThemes" class="dsp-themes" role="radiogroup" aria-label="ธีมสี"></div>

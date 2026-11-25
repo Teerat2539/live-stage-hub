@@ -1,4 +1,24 @@
-// Service worker ขั้นต่ำ: ทำให้ติดตั้งแอปได้ (PWA) โดยไม่แคชไฟล์ใดๆ — ข้อมูลทั้งหมดเป็นเรียลไทม์จาก Firebase
+// Service worker: ไฟล์ของแอปเองโหลดจากเน็ตก่อนเสมอ (อัปเดตเห็นทันที) และเก็บสำเนาไว้ในเครื่อง
+// เน็ตช้าเกิน 4 วินาทีหรือหลุด → ใช้สำเนาในเครื่องแทน · ข้อมูลเรียลไทม์จาก Firebase ไม่ผ่านตัวนี้
+const CACHE = 'lsh-files';
+const SLOW_MS = 4000;
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', () => { /* ปล่อยผ่านไปที่เครือข่ายตามปกติ */ });
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('version.json')) return;
+  // no-cache: ถามเซิร์ฟเวอร์ทุกครั้งว่าไฟล์เปลี่ยนไหม (ไม่เปลี่ยนก็ได้ 304 เร็ว) กันได้ style.css เก่าจากแคชเบราว์เซอร์หลังอัปเดต
+  const net = fetch(req.url, { cache: 'no-cache' }).then((res) => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+    return res;
+  });
+  const cached = () => caches.match(req, { ignoreSearch: true });
+  e.respondWith(new Promise((resolve, reject) => {
+    let done = false;
+    const use = (r) => { if (!done && r) { done = true; resolve(r); } };
+    const t = setTimeout(() => cached().then(use), SLOW_MS);
+    net.then((r) => { clearTimeout(t); use(r); })
+      .catch(() => { clearTimeout(t); cached().then((r) => r ? use(r) : (!done && reject(new Error('offline')))); });
+  }));
+});
