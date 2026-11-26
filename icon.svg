@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="120"/></filter>
+  </defs>
+  <rect width="1024" height="1024" fill="#FF8A7A"/>
+  <g filter="url(#blur)">
+    <circle cx="180" cy="160" r="380" fill="#FF5FB0"/>
+    <circle cx="880" cy="150" r="360" fill="#FFA63D"/>
+    <circle cx="120" cy="900" r="380" fill="#3FD9B4"/>
+    <circle cx="900" cy="880" r="380" fill="#5B8CFF"/>
+    <circle cx="512" cy="1020" r="260" fill="#B084FF"/>
+  </g>
+  <g fill="#FFFFFF" fill-opacity="0.96">
+    <rect x="252" y="432" width="72" height="160" rx="36"/>
+    <rect x="366" y="352" width="72" height="320" rx="36"/>
+    <rect x="476" y="272" width="72" height="480" rx="36"/>
+    <rect x="586" y="352" width="72" height="320" rx="36"/>
+    <rect x="700" y="432" width="72" height="160" rx="36"/>
+  </g>
+</svg>

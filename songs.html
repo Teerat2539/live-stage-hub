@@ -11,12 +11,12 @@
       <div class="search-box-wrap">
         <input type="text" id="songSearchInput" class="search-input" placeholder="พิมพ์ชื่อเพลง หรือชื่อศิลปิน...">
       </div>
-      <button id="btnToggleLine2" class="toggle-filter-btn" title="แสดง/ซ่อน ตัวกรอง"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-      <button id="btnOpenAddSong" class="add-song-btn">+ เพิ่มเพลง</button>
+      <button id="btnWebSearch" class="toggle-filter-btn" aria-label="ค้นหาในเว็บ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
     </div>
 
     <!-- บรรทัดที่ 2: ฟิลเตอร์คีย์ + จัดเรียงโดย -->
     <div id="headerLine2" class="header-line-2 collapsed">
+      <div class="sg-tools" id="sgTools"><button id="btnOpenAddSong" class="add-song-btn">+ เพิ่มเพลง</button></div>
       <label style="font-size:12px;color:var(--c-aaaaaa);display:flex;align-items:center;gap:6px">
         คีย์:
         <select id="keyFilterSelect" class="sort-select" style="border-color:var(--c-00f2d1);font-weight:bold;color:var(--c-00f2d1)">
@@ -210,6 +210,7 @@
       }
 
       if (tagF && tagF.sel.size) songList = lshTags.filter(songList, tagF.sel);   // ตรงครบทุกแท็กก่อน → ตรงบางแท็กตามจำนวนที่ตรง
+      { const w = document.querySelector('.search-box-wrap'); if (w) w.classList.toggle('has-filter', selectedKey !== 'ALL' || sortOption !== 'title' || !!(document.getElementById('chkNoChord') && document.getElementById('chkNoChord').checked) || !!(tagF && tagF.sel.size)); }
       shownIds = songList.map(x => x.id);
       renderSongList(songList, searchText);
       updateSelBar();
@@ -299,7 +300,7 @@
       const add = e.target.closest('.cat-add'), card = e.target.closest('.cat-card'); if (!card) return;
       const row = catRows[(add || card).getAttribute('data-bk')]; if (!row) return;
       if (add) { add.disabled = true; await window.lshSongSync.addFlow(row, () => allSongsData); add.disabled = false; }
-      else if (window.lshSongKit && window.lshSongKit.openCatalog) window.lshSongKit.openCatalog(row, () => allSongsData);
+      else if (window.lshChords) window.lshChords.open('', { title: row[1], artist: row[2], key: row[3], bk: row[0], duration: row[4] });
     });
 
     // ===== โหมดเลือกหลายเพลง: กดค้างที่การ์ดเพื่อเริ่ม · แตะการ์ดอื่นเพื่อเลือก/เลิกเลือก =====
@@ -336,6 +337,7 @@
       if (lpSuppress) { lpSuppress = false; return; }   // คลิกที่ตามหลังการกดค้าง ไม่นับ
       const id = c.getAttribute('data-songid');
       if (selMode) { if (selected.has(id)) selected.delete(id); else selected.add(id); paintSel(); }
+      else if (window.lshChords) window.lshChords.open(id, Object.assign({ id: id }, allSongsData[id] || {}));
       else openSongDetailDrawer(id);
     });
     function closeSelMenu() { const m = document.getElementById('selMenu'); if (m) m.classList.add('hidden'); const b = document.getElementById('selMore'); if (b) b.setAttribute('aria-expanded', 'false'); }
@@ -368,34 +370,16 @@
     };
 
     const line2 = document.getElementById('headerLine2');
-    const toggleBtn = document.getElementById('btnToggleLine2');
     const searchInput = document.getElementById('songSearchInput');
 
-    function showLine2() {
-      line2.classList.remove('collapsed');
-      toggleBtn.innerHTML = lshIcon('chev-up');
-      toggleBtn.classList.add('active');
-    }
+    function showLine2() { line2.classList.remove('collapsed'); }
 
     function hideLine2() {
-      if (!isManualPinned) {
-        line2.classList.add('collapsed');
-        toggleBtn.innerHTML = lshIcon('chev-down');
-        toggleBtn.classList.remove('active');
-      }
+      if (!isManualPinned) line2.classList.add('collapsed');
     }
 
-    if (toggleBtn && line2 && searchInput) {
-      toggleBtn.onclick = () => {
-        isManualPinned = !isManualPinned;
-        if (isManualPinned) {
-          showLine2();
-        } else {
-          line2.classList.add('collapsed');
-          toggleBtn.innerHTML = lshIcon('chev-down');
-          toggleBtn.classList.remove('active');
-        }
-      };
+    if (line2 && searchInput) {
+      ['touchmove', 'wheel'].forEach((ev) => document.getElementById('masterSongList').addEventListener(ev, () => { if (!line2.classList.contains('collapsed')) { hideLine2(); if (document.activeElement === searchInput) searchInput.blur(); } }, { passive: true }));
 
       searchInput.onfocus = () => showLine2();
       searchInput.oninput = () => {
@@ -424,9 +408,9 @@
     });
 
     // ปุ่ม # กรองตามแท็ก (แยกจากช่องค้นหา)
-    const hdr1 = document.querySelector('.header-line-1');
-    tagF = lshTags.mountFilter(hdr1, { id: 'btnTagFilter', getSongs: () => allSongsData, onChange: () => onSearchOrFilterChange() });
-    hdr1.insertBefore(tagF.btn, document.getElementById('btnToggleLine2'));
+    const tools = document.getElementById('sgTools');
+    tagF = lshTags.mountFilter(tools, { id: 'btnTagFilter', getSongs: () => allSongsData, onChange: () => onSearchOrFilterChange() });
+    tools.insertBefore(tagF.btn, tools.firstChild);
 
     // Bind Controls
     populateKeyFilterSelect();
@@ -436,6 +420,11 @@
     document.getElementById('sortSelect').onchange = onSearchOrFilterChange;
     document.getElementById('chkNoChord').onchange = onSearchOrFilterChange;
 
+    document.getElementById('btnWebSearch').onclick = async () => {
+      const q = (document.getElementById('songSearchInput').value || '').trim(); if (!q) { lshToast('พิมพ์ชื่อเพลงก่อน แล้วแตะแว่นขยายเพื่อค้นในเว็บ', 'warn'); return; }
+      let sfx = 'คอร์ด'; try { const u = (JSON.parse(localStorage.getItem('lsh_session') || '{}') || {}).username; if (u) { const v = (await db.ref('users/' + u + '/searchPrefs/suffix').once('value')).val(); if (v != null) sfx = v; } } catch (e) {}
+      window.open('https://www.google.com/search?q=' + encodeURIComponent((q + ' ' + sfx).trim()), '_blank');
+    };
     document.getElementById('btnOpenAddSong').onclick = () => { if (window.lshBulkAdd) window.lshBulkAdd.start(); };   // เพิ่มเพลง = ตารางกรอกชื่อ/ศิลปิน (1–20 เพลง) → ตรวจซ้ำ → ค้นฐานข้อมูลรอง
   };
 

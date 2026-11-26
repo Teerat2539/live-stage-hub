@@ -9,11 +9,12 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('version.json')) return;
   // no-cache: ถามเซิร์ฟเวอร์ทุกครั้งว่าไฟล์เปลี่ยนไหม (ไม่เปลี่ยนก็ได้ 304 เร็ว) กันได้ style.css เก่าจากแคชเบราว์เซอร์หลังอัปเดต
-  const net = fetch(req.url, { cache: 'no-cache' }).then((res) => {
+  // เปิดหน้าแอปใช้คำขอเดิม (redirect ของโฮสต์ต้องให้เบราว์เซอร์จัดการเอง)
+  const net = fetch(req.mode === 'navigate' ? req : new Request(req.url, { cache: 'no-cache' })).then((res) => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
     return res;
   });
-  const cached = () => caches.match(req, { ignoreSearch: true });
+  const cached = () => caches.match(req);   // ไม่ ignoreSearch: ลิงก์ ?v= ของปุ่มอัปเดตต้องได้ไฟล์ใหม่ ไม่ใช่สำเนาเก่า
   e.respondWith(new Promise((resolve, reject) => {
     let done = false;
     const use = (r) => { if (!done && r) { done = true; resolve(r); } };

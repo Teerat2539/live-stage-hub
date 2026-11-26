@@ -14,7 +14,7 @@
    4) ห้ามพึ่ง "สี" อย่างเดียว: ทุกสถานะมีน้ำหนักขอบ/พื้น/ขนาด/ขีดฆ่า ช่วยด้วย
    ========================================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap');
 
 /* ============================== 1. TOKENS ============================== */
 :root {
@@ -1171,12 +1171,12 @@ nav .nav-ico .ic { margin: 0; width: 22px; height: 22px; }
 .detail-actions { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
 #playlistDetailDrawer > div:first-child { flex-wrap: wrap; row-gap: 8px; }
 #playlistDetailDrawer > div:first-child > .u-row { flex: 1 1 210px; min-width: 0; }
-#btnDetailStar, #btnDetailExport, #btnDetailEdit, #btnDetailDelete {
+#btnDetailStar, #btnDetailExport, #btnDetailImport, #btnDetailEdit, #btnDetailDelete {
   min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center;
   border-radius: var(--r-md) !important; background: var(--surface-2) !important; border: 1px solid var(--line-strong) !important;
 }
 #btnDetailDelete { margin-left: 14px; color: var(--danger) !important; border-color: color-mix(in srgb, var(--danger) 55%, var(--line)) !important; }
-#btnDetailEdit, #btnDetailExport { color: var(--text) !important; }
+#btnDetailEdit, #btnDetailExport, #btnDetailImport { color: var(--text) !important; }
 .editor-song-item.is-tappable { cursor: pointer; }
 .editor-song-item.is-tappable:active { transform: scale(.985); }
 
@@ -2851,7 +2851,6 @@ nav button { transition: flex-grow 420ms var(--ease-out), background-color var(-
 
 /* ===== 2.3.0 โหมดซ้อม: ไม่มีแถบเมนูล่าง ===== */
 body.lsh-page-rehearsal > nav { display: none !important; }
-body.lsh-page-quick > nav { display: none !important; }   /* 2.7 Quick Live: ไม่มีแถบเมนูล่าง */
 
 /* ===== 2.3.2 โน้ตแปะบนเนื้อคอร์ด (ห้องซ้อม + หน้า Live) ===== */
 .sn-mk { --sn: #ffe14d; border-bottom: 3px solid var(--sn); cursor: pointer; }
@@ -2906,8 +2905,6 @@ input.is-locked { opacity:.75; background:var(--surface-2); cursor:not-allowed; 
 
 /* 2.8: ยังไม่มีคิว = แถบล่างเหลือปุ่มโฮมปุ่มเดียว · หน้าโฮม (Live ที่คิวว่าง) ไม่มีแถบเลย */
 #nav-home { display: none; }
-body.lsh-noqueue nav button:not(#nav-home), body.lsh-quickroom nav button:not(#nav-home) { display: none !important; }
-body.lsh-noqueue nav #nav-home, body.lsh-quickroom nav #nav-home { display: flex !important; flex-grow: 1; }
 body.lsh-noqueue.lsh-page-live > nav { display: none !important; }
 
 /* 2.9.0: คอลัมน์ 3–4 · ไม่ตัดท่อน/บรรทัดข้ามคอลัมน์ · เต็มจอ */
@@ -2991,3 +2988,329 @@ body.lsh-chord-full.lsh-offline .off-dot { display: block; }
 .tbn-h span { flex: none; color: var(--text-3); font-size: 12px; }
 .tbn-m { margin-top: 2px; font-size: 15px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
 @media (prefers-reduced-motion: reduce) { .tbn { transition: opacity .2s; } }
+
+/* ==========================================================================
+   3.0 — หน้าตาแบบแอป iPhone (ชั้นทับท้ายไฟล์: ลบส่วนนี้ = กลับเป็นหน้าตา 2.x)
+   พื้น/ตัวหนังสือ/เส้นใช้สีระบบแบบ iOS ทุกธีม · ธีมสี 7 ชุดเปลี่ยนเฉพาะสีหลัก (--live) และสีเซ็ต
+   ตัวเลือก selector ซ้ำ (:root:root:root) เพื่อให้ชนะบล็อกธีมสีเดิมที่อยู่ก่อนหน้า
+   ========================================================================== */
+:root:root:root, [data-ctheme][data-ctheme][data-ctheme]:not([data-theme="light"]) {
+  --bg:#000000; --surface:#1C1C1E; --surface-2:#2C2C2E; --surface-3:#3A3A3C;
+  --line:#38383A; --line-strong:#48484A;
+  --text:#FFFFFF; --text-2:#AEAEB2; --text-3:#8E8E93;
+  --bar: rgba(22,22,24,.82);
+  --r-sm:8px; --r-md:10px; --r-lg:12px; --r-xl:14px;
+  --shadow-card: none;
+  --shadow-pop: 0 12px 40px rgba(0,0,0,.45);
+  --ease: cubic-bezier(.32,.72,0,1);
+  --font: -apple-system,BlinkMacSystemFont,'Noto Sans Thai','Segoe UI',Roboto,'Sarabun',Helvetica,Arial,sans-serif;
+}
+[data-theme="light"][data-theme="light"][data-theme="light"] {
+  --bg:#F2F2F7; --surface:#FFFFFF; --surface-2:#EEEEF0; --surface-3:#E5E5EA;
+  --line:#D8D8DC; --line-strong:#C6C6C8;
+  --text:#000000; --text-2:#3C3C43; --text-3:#8A8A8E;
+  --bar: rgba(249,249,249,.86);
+  --shadow-pop: 0 12px 40px rgba(0,0,0,.18);
+}
+html, body { -webkit-font-smoothing: antialiased; }
+
+/* แถบบน + แถบเมนูล่าง: โปร่งแสงเบลอ เส้นบางแบบ iOS ไม่มีแสงเรือง */
+header, nav { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); }
+header { border-bottom: 0.5px solid var(--line-strong); }
+nav { border-top: 0.5px solid var(--line-strong); }
+nav button { font-size: 10.5px; font-weight: 500; gap: 3px; }
+nav button > *:first-child { font-size: 25px; }
+nav button.active { font-weight: 600; }
+nav button.active::before { display: none; }
+nav button:active { background: none; opacity: .55; }
+
+/* สวิตช์แบบ iOS: 51×31 ปุ่มกลมสีขาวมีเงา */
+.switch { width: 51px; height: 31px; }
+.slider { background: rgba(120,120,128,.32); border: 0; border-radius: 31px; }
+[data-theme="light"] .slider { background: #E9E9EB; }
+.slider:before { width: 27px; height: 27px; left: 2px; bottom: 2px; background: #FFFFFF; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); }
+input:checked + .slider { background: var(--live); border: 0; }
+input:checked + .slider:before { transform: translateX(20px); background: #FFFFFF; }
+
+/* การ์ดตั้งค่า: กลุ่มขอบมนแบบหน้า "การตั้งค่า" ของ iPhone */
+.settings-card { border: 0; border-radius: var(--r-lg); box-shadow: none; }
+
+/* หน้าต่างแจ้งเตือนกลางจอ: แบบ alert ของ iOS */
+.overlay { background: rgba(0,0,0,.4); backdrop-filter: none; }
+.box { background: var(--surface); border: 0; border-radius: var(--r-xl); }
+
+/* แถบเมนูล่างแบบ iOS: ไอคอนอยู่บน ชื่ออยู่ล่าง เห็นทุกปุ่ม ปุ่มที่เลือกเป็นสีหลัก (แทนแคปซูลของ 2.x) */
+nav { display: flex; align-items: stretch; gap: 0; padding-left: 0; padding-right: 0; }
+nav button, nav button.active { flex: 1 1 0; flex-direction: column; gap: 2px; height: calc(var(--nav-h) - env(safe-area-inset-bottom, 0px)); max-height: none; border-radius: 0; background: none; color: var(--text-3); padding-top: 6px; justify-content: flex-start; }
+nav button.active { color: var(--live); }
+nav button .nav-label, nav button.active .nav-label { max-width: none; opacity: 1; font-size: 10.5px; font-weight: 500; }
+nav button:active:not(.active) { background: none; }
+
+/* สวิตช์ในหน้า Live: ปุ่มกลมสีขาวมีเงาแบบ iOS (สีราง = สถานะเดิม) */
+body .lv-sw { width: 51px; height: 31px; padding: 2px; background: rgba(120,120,128,.32); }
+[data-theme="light"] .lv-sw { background: #E9E9EB; }
+body .lv-sw i { width: 27px; height: 27px; background: #FFFFFF; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); }
+
+/* 3.0 รอบ 2: ปุ่มคู่ "เพิ่มเพลง / ลูกค้าขอเพลง" + ตัวเลือกที่วาง + แฟ้มคำขอ + ปุ่มเลิกทำในป้าย */
+body .lv-acts .lv-btn.add, body .lv-acts .lv-btn.req { flex: 1 1 0; min-width: 0; height: 44px; font-size: 15px; font-weight: 600; border-radius: 12px; white-space: nowrap; }
+body .lv-btn.add { background: var(--live); border-color: var(--live); color: var(--live-ink); }
+body .lv-btn.ic { flex: none; width: 44px; height: 44px; padding: 0; }
+.lv-where { display: flex; gap: 2px; padding: 2px; margin: 4px 0 2px; border-radius: 9px; background: var(--surface-2); flex: none; }
+.lv-where button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-family: inherit; font-size: 14px; font-weight: 500; }
+.lv-where button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
+[data-theme="light"] .lv-where button.on { background: #FFFFFF; }
+:not([data-theme="light"]) > body .lv-where button.on { background: var(--surface-3); }
+.lv-inbox { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.lv-inbox .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lv-inbox .t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lv-inbox .t .a { font-size: 12px; color: var(--text-3); }
+.lv-inbox .lv-pb { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.lsh-toast { display: flex; align-items: center; gap: 12px; }
+.lsh-toast-act { pointer-events: auto; border: 0; background: none; color: var(--info); font: inherit; font-weight: 700; padding: 4px 2px; margin-left: auto; }
+
+/* 3.0 รอบ 3: การ์ดเพลงใหม่ — BPM สี · ปุ่ม ⋯ · ปุ่มบันทึก 3 สี */
+:root { --ios-green: #30D158; --ios-orange: #FF9F0A; }
+[data-theme="light"] { --ios-green: #248A3D; --ios-orange: #C93400; }
+.lv-bpm { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lv-bpm.up { color: var(--ios-green); }
+.lv-bpm.dn { color: var(--ios-orange); }
+body .lv-more { flex: none; align-self: center; width: 36px; height: 36px; margin: -4px -8px -4px 0; border: 0; border-radius: 18px; background: none; color: var(--text-3); display: flex; align-items: center; justify-content: center; padding: 0; }
+body .lv-more svg { width: 22px; height: 22px; fill: currentColor; stroke: none; }
+body .lv-more:active { background: var(--surface-2); }
+body .lv-card .lv-kchip { align-self: center; }
+body .lv-btn.lv-save { color: var(--text-3); background: var(--surface-2); border-color: transparent; transition: background .2s, color .2s; }
+body .lv-btn.lv-save svg { width: 22px; height: 22px; }
+body .lv-btn.lv-save.dirty { background: var(--ios-green); color: #FFFFFF; }
+body .lv-btn.lv-save.dirty.ring { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ios-green) 45%, transparent); }
+body .lv-btn.lv-save.fail { background: var(--danger); color: #FFFFFF; }
+body .lv-btn.lv-save.busy { opacity: .6; }
+body .lv-btn.lv-save.other { background: var(--ios-orange); color: #FFFFFF; }
+body .lv-btn.lv-save.other svg { animation: lvSpin 1.6s linear infinite; }
+@keyframes lvSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { body .lv-btn.lv-save.other svg { animation: none; } }
+/* เต็มจอ: แถวบนแคบ → ปุ่มบันทึกเป็นสี่เหลี่ยมเล็ก และซ่อนไอคอนของปุ่มคู่ให้ชื่อปุ่มพอดี */
+body .lv.full .lv-acts .lv-btn.lv-save { flex: none; width: 36px; padding: 0; }
+body .lv.full .lv-acts .lv-btn.add, body .lv.full .lv-acts .lv-btn.req { height: 36px; font-size: 13px; padding: 0 8px; }
+body .lv.full .lv-acts .lv-btn.add > svg, body .lv.full .lv-acts .lv-btn.req > svg { display: none; }
+
+/* 3.0 รอบ 5: เพลงที่ลูกค้าขอในแผ่นเพิ่มเพลง (กรอบชมพู) */
+body .lv-row.rq { border: 1.5px solid var(--request); background: var(--request-soft); }
+body .lv-sech.pk { color: var(--request); }
+
+/* 3.0 รอบ 5.1: เส้นพักคุยในคิวเตี้ยลงมาก · คำว่า "พักคุย" เล็กๆ ทับกลางเส้น ไม่ดึงสายตา */
+body .lv-barrow.q { position: relative; gap: 6px; min-height: 26px; padding: 0 4px; border: 0; background: none; border-radius: 0; }
+body .lv-barrow.q .lv-bar { height: 2px; margin: 0; border-radius: 1px; opacity: .7; }
+body .lv-barrow.q .lv-bartx { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 8px; background: var(--bg); font-size: 10.5px; font-weight: 500; letter-spacing: .5px; color: var(--text-3); pointer-events: none; }
+body .lv-barrow.q .lv-grip { width: 18px; height: 24px; opacity: .6; }
+body .lv-barrow.q .lv-more { width: 28px; height: 26px; margin: 0; }
+body .lv-barrow.q .lv-more svg { width: 18px; height: 18px; }
+body .lv-bar.cur { height: 4px; }
+/* การ์ดพักคุยในแผ่นเพิ่มเพลง */
+body .lv-row.brk { border: 1.5px dashed var(--line-strong); background: transparent; }
+
+/* 3.0 รอบ 5.2: ปุ่มตัวกรอง (คีย์/จัดเรียง) ย่อไว้ · การ์ดพักคุยในแผ่น = เส้นพักคุยแบบในคิว */
+body .lv-fbtn { flex: none; width: 44px; height: 44px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text-2); display: flex; align-items: center; justify-content: center; padding: 0; }
+body .lv-fbtn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+body .lv-fbtn.on { background: var(--live); border-color: var(--live); color: var(--live-ink); }
+body .lv-row.brk { display: flex; align-items: center; position: relative; min-height: 34px; padding: 0 10px; border: 0; background: none; }
+body .lv-row.brk .lv-bar { flex: 1; height: 2px; }
+body .lv-row.brk .lv-bartx { background: var(--surface-2); font-size: 12px; }
+
+/* 3.0: โน้ตของเพลงต่อท้ายชื่อ · ปัดการ์ดไปซ้ายเผยปุ่มลบสีแดง (ปุ่มเป็นส่วนหนึ่งของการ์ด เลื่อนตามกัน) */
+.lv-qnote { font-size: 13px; font-weight: 500; color: var(--text-2); }
+body #lvSort .lv-card.mv { position: relative; touch-action: pan-y; transition: transform .25s var(--ease); }
+body #lvSort .lv-card.mv.sw::after { content: 'ลบ'; position: absolute; top: 0; bottom: 0; left: calc(100% + 6px); width: 78px; border-radius: 12px; background: #FF3B30; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+
+/* ===== 3.0 รอบ 6: ปุ่มครึ่งวงกลมชิดขอบขวา + หน้าต่างท็อคแบคสไลด์ขึ้น ===== */
+#tbsHandle { display: none; position: fixed; right: 0; bottom: calc(var(--nav-h) + 96px); z-index: 60; align-items: center; }
+body.lsh-page-live #tbsHandle, body.lsh-page-monitor #tbsHandle { display: flex; }
+#tbsHandle.off { display: none !important; }
+#tbsHandle .tbs-tab { width: 30px; height: 56px; padding: 0 0 0 6px; border: 0; border-radius: 28px 0 0 28px; background: var(--bar); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: -2px 2px 10px rgba(0,0,0,.25); color: var(--live); display: flex; align-items: center; justify-content: center; }
+#tbsHandle .tbs-tab svg, #tbsHandle .tbs-go::before { width: 20px; height: 20px; }
+#tbsHandle svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#tbsHandle .tbs-go { max-width: 0; height: 56px; padding: 0; overflow: hidden; border: 0; background: var(--live); color: var(--live-ink); font: inherit; font-size: 16px; font-weight: 600; white-space: nowrap; transition: max-width .3s var(--ease), padding .3s var(--ease); }
+#tbsHandle.out .tbs-tab { border-radius: 28px 0 0 28px; background: var(--live); color: var(--live-ink); box-shadow: none; }
+#tbsHandle.out .tbs-go { max-width: 160px; padding: 0 22px 0 6px; }
+#tbsOv { position: fixed; inset: 0; z-index: 15000; background: rgba(0,0,0,0); transition: background .28s; display: flex; align-items: flex-end; justify-content: center; }
+#tbsOv.on { background: rgba(0,0,0,.35); }
+#tbsOv.hidden { display: none; }
+.tbs-sheet { width: 100%; max-width: 640px; max-height: 88vh; display: flex; flex-direction: column; gap: 12px; padding: 8px 16px calc(14px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; background: var(--surface); box-shadow: 0 -8px 30px rgba(0,0,0,.25); transform: translateY(100%); transition: transform .3s var(--ease); }
+#tbsOv.on .tbs-sheet { transform: none; }
+.tbs-grab { width: 36px; height: 5px; border-radius: 3px; background: var(--line-strong); margin: 0 auto; flex: none; }
+.tbs-head { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.tbs-head b { font-size: 17px; font-weight: 600; }
+.tbs-x { width: 30px; height: 30px; border-radius: 15px; border: 0; background: var(--surface-2); color: var(--text-2); font-size: 14px; }
+.tbs-chat { flex: none; height: 168px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; background: var(--bg); }
+.tbs-msg { align-self: flex-start; max-width: 82%; padding: 6px 12px; border-radius: 16px; background: var(--surface-2); font-size: 15px; line-height: 1.35; word-break: break-word; }
+.tbs-msg.self { align-self: flex-end; background: var(--live); color: var(--live-ink); }
+.tbs-who { font-size: 11px; opacity: .7; margin-bottom: 1px; }
+.tbs-empty { margin: auto; color: var(--text-3); font-size: 13px; }
+.tbs-quick { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tbs-q { min-height: 48px; padding: 0 10px; border-radius: 12px; border: 1.5px solid var(--qc, var(--line-strong)); background: var(--surface-2); color: var(--text); font: inherit; font-size: 15px; font-weight: 600; }
+.tbs-q:active, .tbs-chip:active { opacity: .6; }
+.tbs-feel { flex: none; }
+.tbs-feelhead { width: 100%; height: 34px; padding: 0 2px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+.tbs-feelhead svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; transform: rotate(180deg); transition: transform .2s; }
+.tbs-feel.folded .tbs-feelhead svg { transform: none; }
+.tbs-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.tbs-feel.folded .tbs-chips { display: none; }
+.tbs-chip { height: 40px; padding: 0 4px; border-radius: 20px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tbs-chip::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; vertical-align: middle; background: var(--gc, var(--info)); }
+.tbs-chip[data-g="s"] { --gc: #F5A524; } .tbs-chip[data-g="c"] { --gc: #FF4FA8; } .tbs-chip[data-g="y"] { --gc: #B084FF; }
+.tbs-send { flex: none; display: flex; gap: 8px; align-items: center; }
+.tbs-send input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; }
+#tbsSend { flex: none; height: 44px; padding: 0 20px; border: 0; border-radius: 22px; background: var(--surface-3); color: var(--text-3); font: inherit; font-size: 16px; font-weight: 600; transition: transform .2s var(--ease), background .2s, color .2s; }
+#tbsSend.ready { background: var(--live); color: var(--live-ink); transform: scale(1.08); animation: tbsPulse 1.2s ease-in-out infinite; }
+@keyframes tbsPulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--live) 30%, transparent); } }
+@media (prefers-reduced-motion: reduce) { #tbsSend.ready { animation: none; } .tbs-sheet { transition: none; } }
+
+/* 3.0 รอบ 7: ป้ายเด้ง 2 แบบซ้อนกันได้ (ท็อคแบค / เพลงถัดไปเปลี่ยน) · สไลด์ลงแล้วกระพริบจนหมดเวลาหรือแตะ */
+#lshBanners { position: fixed; z-index: 10000; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 8px; right: 8px; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#lshBanners .tbn { position: static; margin: 0; max-width: none; transform: none; opacity: 1; transition: none; }
+#lshBanners .tbn:not(.on) { display: none; }
+#lshBanners .tbn.on { pointer-events: auto; animation: tbnIn .45s cubic-bezier(.2,.9,.3,1.15), tbnFlash 1.1s ease-in-out .45s infinite; }
+#lshBanners .tbn-nx { --fl: var(--next); }
+@keyframes tbnIn { from { transform: translateY(calc(-100% - 40px)); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes tbnFlash { 50% { border-color: var(--fl, var(--live)); background: color-mix(in srgb, var(--fl, var(--live)) 22%, var(--surface)); } }
+@media (prefers-reduced-motion: reduce) { #lshBanners .tbn.on { animation: none; border-color: var(--fl, var(--live)); } }
+#lshBanners .tbn-nx { order: 1; }
+
+/* 3.0 รอบ 8: แถบล่างมีปุ่มเดียว · หน้า Live/Monitor = ปุ่มพลิก Live ⇄ Monitor · หน้าอื่น = ปุ่มโฮม (ตำแหน่งเดียวกัน) · เต็มจอซ่อนแถบอยู่แล้ว (live.html) */
+body > nav button { display: none !important; }
+body:is(.lsh-page-live, .lsh-page-monitor) > nav #nav-flip { display: flex !important; }
+body:not(.lsh-page-live):not(.lsh-page-monitor) > nav #nav-home { display: flex !important; }
+body > nav #nav-flip, body > nav #nav-home { color: var(--live); }
+
+/* 3.0: เมนู "กลับเข้าห้องซ้อม" บนสุด · มีเส้นวิ่งรอบปุ่ม (วงซ้อมอยู่) */
+@property --mr { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.drawer-menu .menu-rehearsal { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; padding: 8px 16px; color: var(--live); font-weight: 600; }
+.drawer-menu .menu-rehearsal small { font-size: 12px; font-weight: 400; color: var(--text-2); }
+.drawer-menu .menu-rehearsal small:empty { display: none; }
+.drawer-menu .menu-rehearsal::before { content: ''; position: absolute; inset: 0; padding: 2px; border-radius: inherit; background: conic-gradient(from var(--mr), transparent 0 55%, var(--live) 85%, transparent 100%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; animation: mrSpin 2.2s linear infinite; pointer-events: none; }
+@keyframes mrSpin { to { --mr: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .drawer-menu .menu-rehearsal::before { animation: none; background: var(--live); } }
+
+/* 3.0 รอบ 9: หน้าดูคอร์ด — หัวแบบ iOS (‹ · ชื่อเพลง/ศิลปิน กลาง · ⓘ) · ปุ่มเป็นกลุ่มแบบหน้า Live · อยู่ใต้หน้ารายละเอียด/ฟอร์มแก้ไข */
+.ch-view { z-index: 14000; }
+.ch-bar { background: var(--bar); -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px); border-bottom: 0.5px solid var(--line-strong); padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 8px; }
+.ch-row1 { margin-bottom: 8px; }
+.ch-ttl { text-align: center; }
+.ch-t1 { font-size: 17px; font-weight: 600; }
+.ch-btn.ch-back, .ch-btn.ch-info { flex: none; width: 40px; min-width: 40px; padding: 0; border: 0; background: none; color: var(--live); display: flex; align-items: center; justify-content: center; }
+.ch-btn.ch-back svg, .ch-btn.ch-info svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ch-row2 { flex-wrap: nowrap; overflow-x: auto; gap: 8px; scrollbar-width: none; }
+.ch-row2::-webkit-scrollbar { display: none; }
+.ch-grp { flex: none; gap: 2px; padding: 2px; border-radius: 10px; background: var(--surface-2); }
+.ch-grp .ch-btn { height: 34px; min-width: 36px; border: 0; border-radius: 8px; background: transparent; font-weight: 600; }
+.ch-grp .ch-btn.ch-play { background: var(--live); color: var(--live-ink); }
+.ch-grp .ch-spd { padding: 0 6px 0 2px; }
+.ch-btn.ch-kchip { flex: none; height: 38px; min-width: 48px; border: 1.5px solid var(--live); background: transparent; color: var(--text); font-size: 16px; }
+.ch-kpop { position: absolute; left: 10px; right: 10px; top: calc(env(safe-area-inset-top, 0px) + 112px); z-index: 5; max-width: 420px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: var(--shadow-pop); }
+.ch-kpop.hidden { display: none; }
+.ch-addc { margin-top: 14px; height: 44px; padding: 0 22px; border: 0; border-radius: 22px; background: var(--live); color: var(--live-ink); font: inherit; font-size: 16px; font-weight: 600; }
+
+/* 3.0 รอบ 9: หน้าดูคอร์ด (รายการ) — เครื่องมือ (แท็ก · เพิ่มเพลง · คีย์ · จัดเรียง · ไม่มีคอร์ด) ย่อไว้ กางเมื่อแตะช่องค้นหา · จุดสี = มีตัวกรองค้างอยู่ */
+.sg-tools { display: flex; gap: 8px; align-items: center; width: 100%; }
+.sg-tools .add-song-btn { margin-left: auto; }
+.search-box-wrap { position: relative; }
+.search-box-wrap.has-filter::after { content: ''; position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--live); pointer-events: none; }
+.header-line-2:not(.collapsed) { max-height: 260px; }
+
+/* 3.0: ปุ่มหน้าดูคอร์ด = ชุดเดียวกับหน้า Live (lv-seg) + ปุ่มคีย์ · สไตล์คัดมาจาก live.html ให้ใช้ได้ทุกหน้า */
+.ch-view .ch-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; overflow: visible; }
+.ch-view .lv-seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.ch-view .lv-seg button { width: 40px; height: 34px; min-width: 0; border: 0; border-radius: 0; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0; }
+.ch-view .lv-seg button.on { background: var(--live); color: var(--live-ink); }
+.ch-view .lv-seg svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.ch-view .lv-seg.lv-cmp button, .ch-view .ch-kseg button { width: auto; padding: 0 12px; font-size: 13px; }
+.ch-view .ch-kseg button { min-width: 44px; font-size: 15px; }
+.ch-view .lv-seg button:disabled { opacity: .35; }
+.ch-view .lv-as { align-items: stretch; }
+.ch-view .lv-as button { width: 34px; }
+.ch-view .lv-as button[data-v="p"] { width: 40px; }
+.ch-view .lv-as button[data-v="p"] svg { fill: currentColor; stroke: none; width: 16px; height: 16px; }
+.ch-view .lv-as .lv-spd { display: flex; align-items: center; padding: 0 8px; font-size: 12px; font-weight: 700; color: var(--text-2); background: var(--surface); }
+.ch-view.ch-cols2 .lv-as { display: none; }
+
+/* ===== 3.0 รอบ 10: หน้าแก้ลิสต์แบบหน้าจัดคิว + หน้าต่างเลือกเพลง ===== */
+#editorSongsContainer { display: flex; flex-direction: column; gap: 8px; overflow-x: hidden; }
+.sl-card { --c: var(--set-1); position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); border-left: 4px solid var(--c); background: var(--surface); touch-action: pan-y; transition: transform .25s var(--ease); }
+.sl-grip { flex: none; width: 18px; height: 28px; display: flex; align-items: center; justify-content: center; color: var(--text-3); touch-action: none; cursor: grab; }
+.sl-grip svg { width: 14px; height: 20px; fill: currentColor; }
+.sl-no { flex: none; width: 18px; color: var(--text-3); font-size: 14px; }
+.sl-body { flex: 1; min-width: 0; }
+.sl-t { font-size: 15px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.sl-a { font-size: 13px; color: var(--text-3); margin-top: 1px; }
+.sl-mpart { font-size: 12px; color: var(--text-2); line-height: 1.5; }
+.sl-kchip { flex: none; min-width: 36px; height: 28px; padding: 0 8px; border: 1px solid var(--c); border-radius: 7px; background: none; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; }
+.sl-note { flex: none; width: 32px; height: 32px; border: 0; border-radius: 16px; background: none; color: var(--text-3); display: flex; align-items: center; justify-content: center; }
+.sl-brk { position: relative; display: flex; align-items: center; gap: 6px; min-height: 26px; padding: 0 4px; touch-action: pan-y; transition: transform .25s var(--ease); }
+.sl-bar { flex: 1; height: 2px; border-radius: 1px; background: var(--text-3); opacity: .7; }
+.sl-bartx { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0 8px; background: var(--bg); font-size: 10.5px; font-weight: 500; letter-spacing: .5px; color: var(--text-3); pointer-events: none; }
+#playlistEditorDrawer .sl-bartx { background: var(--surface-2, var(--bg)); }
+#editorSongsContainer .mv.sw::after { content: 'ลบ'; position: absolute; top: 0; bottom: 0; left: calc(100% + 6px); width: 78px; border-radius: 12px; background: #FF3B30; color: #FFFFFF; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; }
+/* หน้าต่างเลือกเพลง */
+.sel-card { display: flex; align-items: center; gap: 10px; padding: 10px 12px !important; border-radius: 12px !important; background: var(--surface) !important; border: 1px solid var(--line) !important; cursor: pointer; }
+.sel-card.sel-added { border-color: var(--live-line, var(--live)) !important; }
+.sel-main { flex: 1; min-width: 0; }
+.sel-main b { font-size: 15px; font-weight: 600; color: var(--text); }
+.sel-ar { font-size: 13px; color: var(--text-3); }
+.sel-meta { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+.sel-hook { display: none; margin-top: 6px; font-size: 13px; color: var(--text-2); font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sel-card.open .sel-hook { display: block; }
+.sel-plus { flex: none; border: 0; background: none; padding: 0; }
+.sel-brk { position: relative; display: flex; align-items: center; min-height: 34px; padding: 0 10px; margin-bottom: 4px; cursor: pointer; }
+.sel-brk .sl-bartx { background: var(--surface-2, var(--bg)); font-size: 12px; }
+#songSelectorDrawer .sl-bartx { background: var(--c-12131a, var(--bg)); }
+.sel-cathead { margin: 14px 2px 6px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.sel-card, .sel-brk { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+/* ลากจากหน้าต่างเลือกเพลง: หน้าต่างหลบให้เห็นลิสต์ */
+#songSelectorOverlay.sl-dragging { background: transparent !important; pointer-events: none; }
+#songSelectorOverlay.sl-dragging #songSelectorDrawer { opacity: 0; }
+.sl-ghost { position: fixed; z-index: 20000; width: 240px; padding: 10px 14px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--live); color: var(--text); font-weight: 600; box-shadow: var(--shadow-pop); pointer-events: none; }
+.sl-dline { position: fixed; z-index: 19999; height: 3px; border-radius: 2px; background: var(--live); pointer-events: none; }
+
+/* 3.0 รอบ 11: ตัวอย่างคอร์ดของเมดเลย์ (ท้ายหน้าต่างสร้างเมดเลย์) */
+.mdl-prev:empty { display: none; }
+.mdl-prev { margin: 14px 0 10px; padding: 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); max-height: 45vh; overflow-y: auto; }
+.mdl-prev-h { font-size: 12px; font-weight: 600; color: var(--text-3); margin-bottom: 8px; }
+.mdl-prev-load { font-size: 13px; color: var(--text-3); }
+.mdl-prev-body { font-size: 16px; padding-bottom: 0; }
+
+/* 3.0 รอบ 12: หัวรายละเอียดลิสต์ 2 บรรทัด · นำเข้าจากข้อความ · การ์ดเทา (ยังไม่มีเพลงในคลัง) */
+.pl-head { padding-bottom: 12px; margin-bottom: 12px; border-bottom: 0.5px solid var(--line-strong); }
+.pl-row1 { display: flex; align-items: center; gap: 12px; }
+.pl-ttl { flex: 1; min-width: 0; }
+.pl-ttl h3 { margin: 0; font-size: 18px; font-weight: 600; color: var(--text); line-height: 1.3; }
+.pl-play { flex: none; display: flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--live); color: var(--live-ink); font: inherit; font-size: 15px; font-weight: 600; white-space: nowrap; }
+.pl-row2 { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.pl-btn { width: 44px; height: 40px; border: 0; border-radius: 10px; background: var(--surface-2); color: var(--text-2); display: flex; align-items: center; justify-content: center; font: inherit; }
+.pl-btn.pl-reh { width: auto; padding: 0 16px; color: var(--next); font-weight: 600; }
+.pl-btn.pl-del { margin-left: auto; color: var(--danger); }
+.pl-imp { position: fixed; inset: 0; z-index: 16000; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.pl-imp-box { width: min(100%, 480px); max-height: 86vh; overflow-y: auto; padding: 18px 16px; border-radius: 16px; background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop); }
+.pl-imp-h { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.pl-imp .modal-actions { display: flex; gap: 8px; margin-top: 12px; }
+.pl-imp .modal-actions button { flex: 1; }
+.pl-imp-t { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; line-height: 1.5; }
+.pl-imp-stat { font-size: 14px; font-weight: 600; margin: 8px 0; }
+.pl-imp-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.pl-imp-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: 8px 10px; border-radius: 10px; background: var(--surface-2); font-size: 14px; }
+.pl-imp-row span { color: var(--text-3); font-size: 12px; }
+.pl-imp-row i { margin-left: auto; font-style: normal; font-size: 11px; color: var(--live); }
+.pl-imp-row.cat i { color: var(--info); }
+.pl-imp-row.grey { opacity: .55; }
+.pl-imp-row.grey i { color: var(--text-3); }
+.sl-card.ph, .editor-song-item.pl-ph { opacity: .55; filter: grayscale(1); }
+.sl-card.ph .sl-a::after { content: ' · ยังไม่มีในคลัง แตะเพื่อเลือกเพลงจริง'; }
+#btnRehearse.pl-reh { min-height: 44px; padding: 0 16px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid color-mix(in srgb, var(--next) 60%, var(--line)); color: var(--next); font-weight: 600; }
+#btnDetailDelete.pl-del { margin-left: auto; }
+
+/* 3.0: Monitor เต็มจอ (ซ่อนแถบล่าง) · ปุ่มท็อคแบคตอนเต็มจอ จางและย่อเหมือนปุ่มเพลงถัดไป และเลื่อนลงไปติดกัน */
+body.lsh-page-monitor header .hdr-fs { display: inline-flex; }
+body.lsh-mon-full header .hdr-fs { color: var(--live); }
+body.lsh-mon-full > nav { display: none !important; }
+body:is(.lsh-chord-full, .lsh-mon-full) #tbsHandle { opacity: .5; transform: scale(.82); transform-origin: right bottom; transition: opacity .2s; }
+body:is(.lsh-chord-full, .lsh-mon-full) #tbsHandle.out { opacity: 1; }
+body.lsh-chord-full #tbsHandle { bottom: 68px; }   /* ติดขอบบนของปุ่มเลื่อนเพลงที่ย่อแล้ว (วัดจริง: ช่องว่าง 0 เหมือนตอนปกติ) */
+body.lsh-mon-full #tbsHandle { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
