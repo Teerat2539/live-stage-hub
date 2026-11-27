@@ -372,6 +372,66 @@
     .lv-qsave .q { font-size: 16px; font-weight: 700; } .lv-qsave .s { font-size: 12px; color: var(--text-3); line-height: 1.5; }
     .lv-qsave.done { color: var(--live); font-weight: 700; flex-direction: row; align-items: center; gap: 8px; border-color: var(--live); }
     .lv-qsave.done svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    /* ===== 3.2 โหมด PC: คิว | คอร์ด | ท็อคแบค (ลากเส้นแบ่งปรับความกว้างได้) ===== */
+    .lv-center, .lv-side, .lv-split, .lv-keys { display: none; }
+    body.lsh-pc .lv { display: grid; grid-template-columns: var(--lw, 340px) 6px minmax(0, 1fr) 6px var(--rw, 320px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
+    body.lsh-pc .lv > #lvStrip { grid-column: 1; grid-row: 1; min-width: 0; }
+    body.lsh-pc .lv > #lvActs { grid-column: 1; grid-row: 2; min-width: 0; }
+    body.lsh-pc .lv > #lvScroll { grid-column: 1; grid-row: 3; min-width: 0; }
+    body.lsh-pc .lv > .lv-split { display: block; grid-row: 1 / 4; cursor: col-resize; position: relative; touch-action: none; }
+    body.lsh-pc .lv > .lv-split[data-s="l"] { grid-column: 2; } body.lsh-pc .lv > .lv-split[data-s="r"] { grid-column: 4; }
+    body.lsh-pc .lv > .lv-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: var(--line); }
+    body.lsh-pc .lv > .lv-split:hover::after, body.lsh-pc .lv > .lv-split.on::after { left: 1px; width: 4px; border-radius: 2px; background: var(--live-line); }
+    body.lsh-pc .lv > .lv-center { display: block; grid-column: 3; grid-row: 1 / 4; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px 16px 120px; }
+    body.lsh-pc .lv > .lv-side { display: flex; grid-column: 5; grid-row: 1 / 4; min-width: 0; min-height: 0; }
+    body.lsh-pc .lv > #lvCtrl { right: calc(100% - var(--lw, 340px) + 14px); bottom: 14px; }
+    body.lsh-pc .lv > .lv-land { display: none !important; }
+    body.lsh-pc .lv-center .lv-exp { margin: 0; border: 0; padding: 0; background: transparent; }
+    .lv-chead { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; min-width: 0; }
+    .lv-chead b { font-size: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lv-chead span { font-size: 15px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    /* 3.4: เมดเลย์สด (โหมด PC) */
+    .md-part { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: var(--surface-2); }
+    .md-ph { display: flex; align-items: center; gap: 8px; }
+    .md-ph b { flex: 1; min-width: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .md-ph b span { font-weight: 500; color: var(--text-3); font-size: 13px; }
+    .md-ph select { height: 34px; border-radius: 8px; border: 1px solid var(--live-line); background: var(--live-soft); color: var(--live); font-weight: 700; padding: 0 6px; }
+    .md-x { width: 34px; height: 34px; border-radius: 8px; border: 1px solid var(--danger); background: var(--danger-soft); color: var(--danger); padding: 0; }
+    .md-lbl { font-size: 11px; color: var(--text-3); margin: 8px 0 4px; }
+    .md-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .md-chip { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--text-2); font-size: 13px; }
+    .md-chip.sel { border-color: var(--live); background: var(--live-soft); color: var(--live); font-weight: 700; }
+    .md-none { font-size: 12px; color: var(--text-3); }
+    .md-prev { margin-top: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+    .md-prev .ch-body { font-size: 14px; }
+    .md-foot { display: flex; gap: 8px; flex: none; }
+    .md-foot .lv-pb { flex: 1; margin: 0; }
+    /* 3.3: แท็บช่องกลาง คอร์ด / จอเนื้อร้อง + ช่องคุมจอเนื้อร้อง */
+    .lv-ctabs { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); width: max-content; margin-bottom: 12px; }
+    .lv-ctabs button { height: 34px; padding: 0 16px; border-radius: 9px; border: 0; background: transparent; color: var(--text-2); font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+    .lv-ctabs button.on { background: var(--surface-3); color: var(--text); }
+    .lv-ctabs i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+    .lv-ctabs i.pc { background: var(--live); }
+    .lyc-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .lyc-bar .sp { flex: 1; }
+    .lyc-st { font-size: 13px; color: var(--text-3); }
+    .lyc-st b { color: var(--text-2); font-weight: 600; }
+    .lyc-btn { height: 36px; min-width: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; }
+    .lyc-btn.on { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+    .lyc-sw { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); background: none; border: 0; padding: 0; }
+    .lyc-sec { font-size: 12px; font-weight: 700; letter-spacing: .5px; color: var(--next); margin: 12px 0 4px; }
+    .lyc-row { display: block; width: 100%; text-align: left; padding: 7px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text); font-size: 17px; line-height: 1.35; }
+    .lyc-row:hover { background: var(--surface-2); }
+    .lyc-row.inst { color: var(--text-3); font-style: italic; font-size: 15px; }
+    .lyc-row.div { color: var(--next); font-weight: 700; text-align: center; }
+    .lyc-row.live { background: var(--live-soft); border-color: var(--live-line); font-weight: 700; }
+    .lyc-row.title { color: var(--text-2); font-size: 15px; }
+    .lyc-hint { font-size: 13px; color: var(--text-3); margin: 2px 0 8px; }
+    @media (hover: hover) and (pointer: fine) {
+      body.lsh-pc .lv > .lv-keys { display: flex; grid-column: 1 / -1; grid-row: 4; gap: 18px; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+      .lv-keys b { color: var(--text-2); font-weight: 600; margin-right: 4px; }
+      body.lsh-pc .lv > #lvCtrl { bottom: 44px; }
+    }
   </style>
 </head>
 <body>
@@ -386,6 +446,11 @@
   <div class="lv-land" id="lvLand"></div>
   <div id="lvCtrl" class="lv-ctrl"></div>
   <div id="lvUndo"></div>
+  <div class="lv-split" data-s="l" aria-hidden="true"></div>
+  <div class="lv-center" id="lvCenter"></div>
+  <div class="lv-split" data-s="r" aria-hidden="true"></div>
+  <div class="lv-side" id="lvSide"></div>
+  <div class="lv-keys" id="lvKeys"><span><b>Space</b> เพลงถัดไป</span><span><b>/</b> เพิ่มเพลง</span><span><b>M</b> เมดเลย์สด</span><span><b>T</b> ท็อคแบค</span><span><b>↑ ↓</b> เลือกเพลง / เลื่อนเนื้อร้อง</span><span><b>B</b> จอดำ (แท็บจอเนื้อร้อง)</span><span><b>Esc</b> ปิดหน้าต่าง</span></div>
   <div id="lvOv"></div>
 </div>
 
@@ -785,7 +850,7 @@
       if (disposed || !$('lvList')) return;
       qSettle();
       const sc = $('lvScroll'), top = sc ? sc.scrollTop : 0;
-      renderStrip(); renderBanner(); renderActs(); renderList(); renderLand(); renderCtrl(); renderUndo(); renderSummary(); fullApply();
+      renderStrip(); renderBanner(); renderActs(); renderList(); renderLand(); renderCtrl(); renderUndo(); renderSummary(); fullApply(); lycSync();
       if (sc) sc.scrollTop = top;
     }
     function renderBanner() {
@@ -903,8 +968,22 @@
       const el = $('lvList'); if (!el) return;
       const L = cur();
       if (!Q.loaded) { el.innerHTML = '<div class="lv-empty">กำลังโหลดคิวเพลง…</div>'; return; }
-      if (Q.quick || L.length) { renderQList(el, L); return; }
-      renderStart(el);
+      if (Q.quick || L.length) renderQList(el, L); else renderStart(el);
+      renderCenter(L);
+    }
+    // 3.2 โหมด PC: ช่องกลางแสดงคอร์ดของเพลงที่แตะในคิว (ไม่ได้เลือก = เพลงที่เล่นอยู่) · วาดใหม่เฉพาะเมื่อเพลง/คีย์/โหมดเปลี่ยน (ไม่เสียตำแหน่งเลื่อน)
+    const pc = () => document.body.classList.contains('lsh-pc');
+    function renderCenter(L) {
+      const c = $('lvCenter'); if (!c) return;
+      if (!pc()) { if (c.dataset.sig) { c.innerHTML = ''; c.dataset.sig = ''; } return; }
+      if (ui.cTab === 'ly') { renderLyc(c, L); return; }
+      let id = Q.loaded ? expandedId(L) : null; if (id == null) { const p = playingOf(L); id = p && isSong(p) ? p.id : null; }
+      const it = id != null ? L.find((x) => String(x.id) === String(id)) : null;
+      const sig = 'ch|' + lycCtl() + '|' + (it && isSong(it) ? [it.id, it.key, it.title, JSON.stringify(it.parts || ''), ui.lyr ? 1 : 0, ui.cmp ? 1 : 0, ui.nc, ui.asOn ? 1 : 0].join('|') : 'none');
+      if (c.dataset.sig === sig) return; c.dataset.sig = sig;
+      if (!it || !isSong(it)) { c.innerHTML = ctabs() + '<div class="lv-empty">แตะเพลงในคิวเพื่อดูคอร์ด</div>'; return; }
+      c.innerHTML = ctabs() + '<div class="lv-chead"><b>' + esc(it.title) + '</b><span>' + esc(isMed(it) ? 'เมดเลย์' : (it.artist && it.artist !== '-' ? it.artist : '')) + '</span></div>' + expHtml(null, it.id, false);
+      fillChords(c.querySelector('.lv-exp'), it);
     }
     // เพลงที่เพิ่งจบแต่ยังค้างคอร์ดไว้: ใช้ได้เมื่อเปิด "ตามเพลงที่เล่น", เพลงที่เล่นอยู่กำลังเปิดคอร์ดอยู่, และเพลงนั้นยังเป็น "เล่นแล้ว"
     function keptId(L) {
@@ -920,7 +999,139 @@
       const p = playingOf(L); return p && isSong(p) ? p.id : null;
     }
     // 2.9.0: จำนวนคอลัมน์ 1–4 (ที่เลือกไว้ = ความต้องการ · ที่ใช้จริง = ไม่เกินที่หน้าจอ/ขนาดตัวอักษรรองรับ)
-    const colsW = () => { const r = document.getElementById('lvRoot'); return (r && r.clientWidth) || window.innerWidth; };
+    // ===== 3.4: เมดเลย์สด (โหมด PC) · เลือกเพลง + ท่อน + คีย์ → ใส่เป็นเพลงถัดไป หรือต่อท้ายเมดเลย์ที่กำลังเล่น =====
+    // รูปแบบเดียวกับเมดเลย์จากลิสต์: 1 รายการในคิว มี parts [{songId, title, artist, key, secs:[{i, n}]}]
+    const mdSecs = {}; let mdSeq = 0;
+    const hasChord = (id) => !!id && ((window.lshChordMarks && lshChordMarks.has(String(id))) || (window.lshChordOwn && lshChordOwn.has(String(id))));
+    function mdLoadSecs(sid) {
+      if (mdSecs[sid]) return; const X = window.lshChords && window.lshChords._x;
+      mdSecs[sid] = { state: 'loading', names: [] }; if (!X) { mdSecs[sid].state = 'err'; return; }
+      X.getDoc(sid).then((d) => { mdSecs[sid] = { state: 'ok', names: (d.rec.s || []).map((x) => x.name || '') }; renderMd(); })
+        .catch((e) => { mdSecs[sid] = { state: e && e.message === 'notfound' ? 'none' : 'err', names: [] }; renderMd(); });
+    }
+    function openMd() {
+      if (guest) return;
+      showOv('<div class="lv-sheet tall" data-a="stop-prop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h4 style="margin:0;font-size:18px">เมดเลย์สด</h4><button type="button" class="lv-x" data-a="ovclose" aria-label="ปิด">✕</button></div>' +
+        '<input class="lv-in" id="lvMdName" type="text" maxlength="60" placeholder="ชื่อเมดเลย์ (เว้นว่าง = เมดเลย์)" autocomplete="off">' +
+        '<div class="lv-res" id="lvMdBody"></div><div class="md-foot" id="lvMdFoot"></div></div>', 'top', 'medley', { name: '', parts: [], q: '' });
+      renderMd(); setTimeout(() => { const i = $('lvMdQ'); if (i) i.focus(); }, 120);
+    }
+    function renderMd(keepQ) {
+      const o = ui.ov; if (!o || o.kind !== 'medley') return; const body = $('lvMdBody'); if (!body) return;
+      const keys = (window.lshKeys && lshKeys.master) || ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
+      let h = '';
+      o.parts.forEach((pt, k) => {
+        const c = mdSecs[pt.songId] || { state: 'loading', names: [] }, ks = keys.indexOf(pt.key) < 0 ? [pt.key].concat(keys) : keys;
+        const avail = c.state === 'loading' ? '<span class="md-none">กำลังโหลดท่อน…</span>' : c.state !== 'ok' ? '<span class="md-none">โหลดท่อนไม่ได้ (' + (c.state === 'none' ? 'เพลงนี้ยังไม่มีคอร์ด' : 'ตรวจสอบอินเทอร์เน็ต') + ')</span>'
+          : c.names.map((nm, i) => '<button type="button" class="md-chip" data-a="mdsecadd" data-k="' + k + '" data-i="' + i + '">' + esc(nm || ('ท่อน ' + (i + 1))) + '</button>').join('');
+        h += '<div class="md-part"><div class="md-ph"><b>' + (k + 1) + '. ' + esc(pt.title) + (pt.artist ? ' <span>' + esc(pt.artist) + '</span>' : '') + '</b>' +
+          '<select data-f="mdkey" data-k="' + k + '" aria-label="คีย์">' + ks.map((x) => '<option' + (x === pt.key ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select>' +
+          '<button type="button" class="md-x" data-a="mddel" data-k="' + k + '" aria-label="เอาเพลงนี้ออก">✕</button></div>' +
+          '<div class="md-lbl">ลำดับที่จะเล่น (แตะเพื่อเอาออก)</div><div class="md-chips">' + ((pt.secs.length ? pt.secs.map((x, j) => '<button type="button" class="md-chip sel" data-a="mdsecdel" data-k="' + k + '" data-j="' + j + '">' + esc(x.n || ('ท่อน ' + (x.i + 1))) + ' ✕</button>').join('') : '<span class="md-none">ยังไม่ได้เลือกท่อน — แตะท่อนด้านล่าง</span>')) + '</div>' +
+          '<div class="md-lbl">ท่อนที่มี (แตะเพื่อเพิ่มต่อท้าย ซ้ำได้)</div><div class="md-chips">' + avail + '</div></div>';
+      });
+      const q = (o.q || '').toLowerCase().trim();
+      let list = lib().filter((x) => x && x.title && hasChord(x.id));
+      if (q) list = list.filter((x) => (x.title || '').toLowerCase().includes(q) || (x.artist || '').toLowerCase().includes(q));
+      list = list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'th')).slice(0, q ? 12 : 6);
+      h += '<div class="lv-sech">' + (o.parts.length ? 'เพิ่มเพลงต่อ' : 'เลือกเพลงแรก') + ' (เฉพาะเพลงที่มีคอร์ด)</div><div class="lv-sin" style="margin-bottom:6px">' + IC.search + '<input class="lv-in" id="lvMdQ" type="search" placeholder="ค้นหาชื่อเพลง / ศิลปิน" autocomplete="off" value="' + esc(o.q || '') + '"></div>' +
+        (list.length ? list.map((x) => '<button type="button" class="lv-row" data-a="mdpick" data-id="' + esc(x.id) + '"><span><b>' + esc(x.title) + '</b><br><span class="a">' + esc(x.artist && x.artist !== '-' ? x.artist : '') + '</span></span>' + (okKey(x.key) ? '<span class="lv-pls"><span class="lv-pl">คีย์ ' + esc(x.key) + '</span></span>' : '') + '</button>').join('') : '<div class="lv-empty">ไม่พบเพลงที่มีคอร์ด</div>') +
+        '<div class="md-prev" id="lvMdPrev"></div>';
+      const ae = document.activeElement, typing = ae && ae.id === 'lvMdQ', pos = typing ? ae.selectionStart : 0, top = body.scrollTop;
+      body.innerHTML = h; body.scrollTop = top;
+      if (typing || keepQ) { const i = $('lvMdQ'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (e) {} } }
+      const pl = playingOf(cur()), ready = mdParts().length;
+      $('lvMdFoot').innerHTML = '<button type="button" class="lv-pb live" data-a="mdnext"' + (ready ? '' : ' aria-disabled="true" style="opacity:.5"') + '>ใส่เป็นเพลงถัดไป</button>' +
+        (pl && isMed(pl) ? '<button type="button" class="lv-pb" data-a="mdappend"' + (ready ? '' : ' aria-disabled="true" style="opacity:.5"') + '>ต่อท้ายเมดเลย์ที่กำลังเล่น</button>' : '');
+      mdPreview();
+    }
+    const mdParts = () => ((ui.ov && ui.ov.kind === 'medley' && ui.ov.parts) || []).filter((pt) => pt.secs.length).map((pt) => ({ songId: pt.songId, title: pt.title, artist: pt.artist, key: pt.key, secs: pt.secs.map((x) => ({ i: x.i, n: x.n || '' })) }));
+    function mdPreview() {   // ตัวอย่างคอร์ดของเมดเลย์ (ตัวรวมคอร์ดเดียวกับตอนเล่นจริง)
+      const box = $('lvMdPrev'), X = window.lshChords && window.lshChords._x, parts = mdParts(); if (!box) return;
+      if (!parts.length || !X) { box.innerHTML = ''; return; }
+      const my = ++mdSeq; box.innerHTML = '<div class="lv-sech">ตัวอย่างคอร์ด</div><div class="lv-hint">กำลังเตรียม…</div>';
+      X.getMedleyDoc(parts, '').then((d) => { if (my === mdSeq && $('lvMdPrev')) $('lvMdPrev').innerHTML = '<div class="lv-sech">ตัวอย่างคอร์ด</div><div class="ch-body">' + X.sectionsHtml(d.rec.s, 0, false, false) + '</div>'; })
+        .catch(() => { if (my === mdSeq && $('lvMdPrev')) $('lvMdPrev').innerHTML = '<div class="lv-hint">โหลดตัวอย่างคอร์ดไม่ได้</div>'; });
+    }
+    function mdDone(where) {
+      const o = ui.ov; if (!o || o.kind !== 'medley') return;
+      const parts = mdParts();
+      if (!parts.length) { lshToast('เลือกท่อนอย่างน้อย 1 ท่อนก่อน', 'warn'); return; }
+      if (parts.length < o.parts.length) lshToast('เพลงที่ยังไม่ได้เลือกท่อนจะไม่ถูกใส่', 'warn');
+      const name = (o.name || '').trim() || 'เมดเลย์';
+      if (where === 'append') {
+        const pid = (playingOf(cur()) || {}).id;
+        const fn = (L) => { const X = clone(L), p = X.find((x) => x.id === pid && x.status === 'playing'); if (!p || !isMed(p)) return null; p.parts = p.parts.concat(parts); return X; };
+        closeOv();
+        if (D) { const nl = fn(D); if (nl) change(nl); else lshToast('เมดเลย์ที่กำลังเล่นจบไปแล้ว', 'warn'); }
+        else commitList(fn).then((ok) => lshToast(ok ? 'ต่อท้ายเมดเลย์แล้ว: ' + parts.map((x) => x.title).join(' · ') : 'ต่อท้ายเมดเลย์ไม่สำเร็จ', ok ? 'ok' : 'error'));
+        return;
+      }
+      const base = Q.quick ? qSong({ title: name }) : Object.assign(songObj({ title: name }, 'custom'), { by: me || 'ไม่ระบุ' });
+      const it = Object.assign(base, { songId: '', title: name, artist: '', key: '-', bpm: '-', parts: parts });
+      closeOv();
+      putSong(it, (L) => placeAt(L, it, 'next'), null, 'เมดเลย์ถัดไป: ');
+    }
+    // ===== 3.3: คุมจอเนื้อร้อง (ทีวี / iPad) จากโหมด PC · แตะบรรทัด = ขึ้นจอทันที · "คุมเอง" ปิด = ทุกจอเลื่อนอัตโนมัติตามเวลาเพลง =====
+    const LY = window.lshLyr, lyc = { data: {}, sent: null };
+    ui.cTab = (() => { try { return localStorage.getItem('lsh_pc_ctab') === 'ly' ? 'ly' : 'ch'; } catch (e) { return 'ch'; } })();
+    ui.lyMan = (() => { try { return localStorage.getItem('lsh_lyr_man') === '1'; } catch (e) { return false; } })();
+    const lycCtl = () => !LY ? '' : !LY.controlled() ? 'auto' : LY.mineCtl() ? 'me' : 'other:' + ((LY.st.ctl && LY.st.ctl.by) || '');
+    const ctabs = () => '<div class="lv-ctabs" role="tablist"><button type="button" data-a="ctab" data-v="ch" class="' + (ui.cTab === 'ly' ? '' : 'on') + '">คอร์ด</button><button type="button" data-a="ctab" data-v="ly" class="' + (ui.cTab === 'ly' ? 'on' : '') + '"><i class="' + (lycCtl() === 'me' ? 'pc' : '') + '"></i>จอเนื้อร้อง</button></div>';
+    const lycSong = (L) => { const p = playingOf(L); return p && isSong(p) ? p : null; };
+    function lycData(it) {
+      const k = String(it.id) + '|' + (it.key || '') + '|' + JSON.stringify(it.parts || '');
+      if (!lyc.data[k]) { lyc.data[k] = { loading: true }; LY.load(it, Q.songs).then((d) => { lyc.data[k] = d; renderCenter(cur()); }).catch((e) => { lyc.data[k] = { err: e && e.message === 'notfound' ? 'none' : 'net', rows: [] }; renderCenter(cur()); }); }
+      return lyc.data[k];
+    }
+    // บรรทัดที่จอแสดงอยู่ตอนนี้ (ตำแหน่งในรายการเนื้อ · -1 = ชื่อเพลง)
+    function lycPos(it, d) { const c = LY && LY.st.cue; if (!c || String(c.qid) !== String(it.id) || !(c.line >= 0) || !d.rows || !d.rows.length) return -1; return LY.rowAt(d.rows, c.line); }
+    function renderLyc(c, L) {
+      const it = lycSong(L), d = it ? lycData(it) : null, cu = (LY && LY.st.cue) || {}, ctl = lycCtl();
+      const pos = it && d && d.rows ? lycPos(it, d) : -1;
+      const sig = 'ly|' + ctl + '|' + ui.lyMan + '|' + (it ? it.id + '|' + it.key : '') + '|' + (d ? (d.loading ? 'l' : d.err || d.rows.length) : '') + '|' + pos + '|' + (cu.blank ? 1 : 0) + '|' + cu.qid;
+      if (c.dataset.sig === sig) return; const moved = c.dataset.lyPos !== String(pos); c.dataset.sig = sig; c.dataset.lyPos = String(pos);
+      const st = ctl === 'me' ? '<b>จอเลื่อนตามเครื่องนี้</b>' : ctl === 'auto' ? 'ทุกจอเลื่อนอัตโนมัติตามเวลาเพลง' : 'กำลังคุมโดย <b>' + esc(ctl.slice(6) || 'อีกเครื่อง') + '</b>';
+      let h = ctabs() + '<div class="lyc-bar"><button type="button" class="lyc-sw" data-a="lymode" role="switch" aria-checked="' + ui.lyMan + '"><span class="lv-sw" aria-checked="' + ui.lyMan + '" aria-hidden="true" style="pointer-events:none"><i></i></span>คุมจอเอง</button><span class="lyc-st">' + st + '</span><span class="sp"></span>' +
+        '<button type="button" class="lyc-btn" data-a="lystep" data-v="-1" aria-label="บรรทัดก่อนหน้า">▲</button><button type="button" class="lyc-btn" data-a="lystep" data-v="1" aria-label="บรรทัดถัดไป">▼</button>' +
+        '<button type="button" class="lyc-btn' + (cu.blank && ctl === 'me' ? ' on' : '') + '" data-a="lyblank">จอดำ</button></div>';
+      if (!it) { c.innerHTML = h + '<div class="lv-empty">ยังไม่มีเพลงที่กำลังเล่น · จอเนื้อร้องจะโชว์เพลงที่กำลังเล่นเสมอ</div>'; return; }
+      h += '<div class="lv-chead"><b>' + esc(it.title) + '</b><span>' + esc(isMed(it) ? 'เมดเลย์' : (it.artist && it.artist !== '-' ? it.artist : '')) + '</span></div>';
+      h += '<div class="lyc-hint">แตะบรรทัด = ขึ้นจอทันที · ↑ ↓ เลื่อนทีละบรรทัด · B จอดำ (คีย์ลัดใช้ได้เมื่อเปิดแท็บนี้)</div>';
+      if (!d || d.loading) { c.innerHTML = h + '<div class="lv-empty">กำลังโหลดเนื้อร้อง…</div>'; return; }
+      if (!d.rows.length) { c.innerHTML = h + '<div class="lv-empty">' + (d.err === 'net' ? 'โหลดเนื้อร้องไม่ได้ (ตรวจสอบอินเทอร์เน็ต)' : 'เพลงนี้ยังไม่มีคอร์ด/เนื้อร้องในฐานข้อมูล') + '</div>'; return; }
+      h += '<button type="button" class="lyc-row title' + (pos < 0 ? ' live' : '') + '" data-a="lyline" data-k="-1">ชื่อเพลง (ขึ้นตอนเริ่มเพลง)</button>';
+      let sec = null;
+      d.rows.forEach((r, k) => {
+        if (r.kind === 'l' && r.sec !== sec) { sec = r.sec; if (sec) h += '<div class="lyc-sec">' + esc(sec) + '</div>'; }
+        if (r.kind !== 'l') sec = null;
+        h += '<button type="button" class="lyc-row ' + r.kind + (k === pos ? ' live' : '') + '" data-a="lyline" data-k="' + k + '">' + esc(r.kind === 'div' ? '— ' + r.t + ' —' : r.t) + '</button>';
+      });
+      const top = c.scrollTop; c.innerHTML = h; c.scrollTop = top;
+      if (moved) { const el = c.querySelector('.lyc-row.live'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    }
+    function lycSetMan(on) {
+      ui.lyMan = !!on; lsSave('lsh_lyr_man', on ? '1' : '0');
+      if (!LY) return;
+      if (on && pc() && !guest) { LY.startCtl(me); lyc.sent = null; lycSync(); } else LY.stopCtl();
+      renderCenter(cur());
+    }
+    // คุมเองอยู่: เพลงที่กำลังเล่นเปลี่ยน → จอขึ้นชื่อเพลงใหม่ก่อน (รอแตะบรรทัด)
+    function lycSync() {
+      if (!LY || !ui.lyMan || !pc() || guest || !LY.mineCtl()) return;
+      const it = lycSong(cur()); if (!it) return;
+      const c = LY.st.cue;
+      if ((!c || String(c.qid) !== String(it.id)) && lyc.sent !== String(it.id)) { lyc.sent = String(it.id); LY.cue({ qid: it.id, line: -1 }); }
+    }
+    function lycGo(k, d) {   // k = ตำแหน่งในรายการเนื้อ (-1 = ชื่อเพลง)
+      const it = lycSong(cur()); if (!it || !LY || !d || !d.rows) return;
+      if (!ui.lyMan) lycSetMan(true);
+      k = Math.max(-1, Math.min(d.rows.length - 1, k));
+      lyc.sent = String(it.id); LY.cue({ qid: it.id, line: k < 0 ? -1 : d.rows[k].i });
+    }
+    function lycStep(dir) { const it = lycSong(cur()); if (!it) return; const d = lycData(it); if (!d || !d.rows) return; lycGo(lycPos(it, d) + dir, d); }
+    function lycBlank() { const it = lycSong(cur()); if (!it || !LY) return; if (!ui.lyMan) lycSetMan(true); const c = LY.st.cue || {}; LY.cue({ qid: it.id, line: String(c.qid) === String(it.id) && c.line != null ? c.line : -1, blank: !(c.blank && String(c.qid) === String(it.id)) }); }
+    const colsW = () => { const r = (pc() && document.getElementById('lvCenter')) || document.getElementById('lvRoot'); return (r && r.clientWidth) || window.innerWidth; };
     const colsSync = () => { ui.nc = window.lshCols ? window.lshCols.eff(colsW(), ui.fs) : 1; ui.cols2 = ui.nc >= 2; };
     const colsLbl = () => ui.nc + ' คอลัมน์ (แตะเพื่อสลับ)';
     const colsIc = () => IC['cols' + ui.nc] || IC.cols1;
@@ -1070,6 +1281,7 @@
       if (pending && !pending.sending) renderCtrl();
       updateProg();
       if (D && ui.dirty) { const b = $('lvSaveBtn'); if (b) b.classList.toggle('ring', nowMs() - ui.dirtyAt >= 10000); }
+      if (pc() && !guest && $('lvSide') && !$('lvSide').firstChild) dockTalk();   // ผูกห้องท็อคแบคเสร็จทีหลังหน้า Live
     }
     window.__lvAutoTick = () => { if (!disposed) { updateProg(); renderStrip(); } };
 
@@ -1273,7 +1485,7 @@
         '<button type="button" class="lv-more" data-a="cmenu" data-id="' + esc(x.id) + '" aria-label="ตัวเลือกเพลง">' + IC.dots + '</button></div>' +
         (o.start && !guest && Q.quick ? '<button type="button" class="lv-qstart" data-a="next">' + IC.play + 'เริ่มเล่น</button>' : '');
       if (o.playing) h += '<div class="lv-prog" id="lvProg" style="display:none"><div class="tr"><i></i></div><div class="tm"><span class="qe">0:00</span><span class="qd">0:00</span></div></div>';
-      if (o.open) h += expHtml(null, x.id, !!o.keep);
+      if (o.open && !pc()) h += expHtml(null, x.id, !!o.keep);   // โหมด PC: คอร์ดอยู่ช่องกลาง
       return h + '</div>';
     }
     // 3.0: สี BPM เทียบเพลงก่อนหน้าในเซ็ตเดียวกัน · ต่างไม่เกิน 10 = เทา · ช้าลงเกิน 10 = ส้ม ↓ · เร็วขึ้นเกิน 10 = เขียว ↑ · เพลงแรกของโชว์/เซ็ต = เทา
@@ -1388,7 +1600,7 @@
     function openQAdd() {
       if (guest) return;
       try { if (window.lshChordLookup && window.lshChordLookup.preload) window.lshChordLookup.preload(); } catch (e) {}
-      showOv('<div class="lv-sheet tall" data-a="stop-prop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h4 style="margin:0;font-size:18px">เพิ่มเพลง</h4><div style="display:flex;gap:8px;align-items:center"><button type="button" class="lv-x" data-a="ovclose" aria-label="ปิด">✕</button></div></div>' +
+      showOv('<div class="lv-sheet tall" data-a="stop-prop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h4 style="margin:0;font-size:18px">เพิ่มเพลง</h4><div style="display:flex;gap:8px;align-items:center">' + (pc() ? '<button type="button" class="lv-pb" data-a="mdopen" style="margin:0;min-height:40px;padding:0 14px">+ เมดเลย์สด</button>' : '') + '<button type="button" class="lv-x" data-a="ovclose" aria-label="ปิด">✕</button></div></div>' +
         '<div class="lv-where" role="radiogroup" aria-label="วางเพลงที่">' + [['end', 'ต่อท้ายคิว'], ['next', 'เล่นถัดไป']].map((w) => '<button type="button" role="radio" data-a="where" data-v="' + w[0] + '" aria-checked="' + (addWhere() === w[0]) + '"' + (addWhere() === w[0] ? ' class="on"' : '') + '>' + w[1] + '</button>').join('') + '</div>' +
         '<div style="display:flex;flex-direction:column;gap:10px;flex:none"><div class="lv-srow" id="lvQSrow"><div class="lv-sin">' + IC.search + '<input class="lv-in" id="lvQAddQ" type="search" placeholder="ค้นหาชื่อเพลง / ศิลปิน" autocomplete="off"></div><button type="button" class="lv-fbtn" data-a="qopts" aria-label="กรองคีย์ / จัดเรียง">' + IC.sliders + '</button></div>' +
         '<div id="lvQOpts" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="lvQKey" style="display:flex"></div><select class="lv-in" id="lvQSort" aria-label="จัดเรียงโดย" style="height:44px;width:auto;flex:1;min-width:150px;max-width:260px;border-radius:12px"><option value="title">เรียง: ชื่อเพลง</option><option value="artist">เรียง: ศิลปิน</option><option value="key">เรียง: คีย์</option><option value="bpm">เรียง: BPM</option><option value="playCount">เรียง: เล่นบ่อย</option><option value="recent">เรียง: ล่าสุด</option></select></div></div>' +
@@ -1781,6 +1993,18 @@
         case 'qadd': openQAdd(); return true;
         case 'qopts': { const b = $('lvQOpts'); if (b) b.classList.toggle('hidden'); return true; }
         case 'cmenu': cardMenu(id); return true;
+        case 'mdopen': openMd(); return true;
+        case 'mdpick': { const o = ui.ov, x = lib().find((y) => String(y.id) === String(el.dataset.id)); if (o && o.kind === 'medley' && x) { o.parts.push({ songId: String(x.id), title: x.title || '', artist: x.artist && x.artist !== '-' ? x.artist : '', key: okKey(x.key) || 'C', secs: [] }); o.q = ''; mdLoadSecs(String(x.id)); renderMd(); } return true; }
+        case 'mddel': { const o = ui.ov; if (o && o.kind === 'medley') { o.parts.splice(Number(el.dataset.k), 1); renderMd(); } return true; }
+        case 'mdsecadd': { const o = ui.ov, pt = o && o.kind === 'medley' && o.parts[Number(el.dataset.k)]; if (pt) { const i = Number(el.dataset.i), c = mdSecs[pt.songId]; pt.secs.push({ i: i, n: (c && c.names[i]) || '' }); renderMd(); } return true; }
+        case 'mdsecdel': { const o = ui.ov, pt = o && o.kind === 'medley' && o.parts[Number(el.dataset.k)]; if (pt) { pt.secs.splice(Number(el.dataset.j), 1); renderMd(); } return true; }
+        case 'mdnext': mdDone('next'); return true;
+        case 'mdappend': mdDone('append'); return true;
+        case 'ctab': ui.cTab = el.dataset.v === 'ly' ? 'ly' : 'ch'; lsSave('lsh_pc_ctab', ui.cTab); { const c = $('lvCenter'); if (c) { c.dataset.sig = ''; c.scrollTop = 0; } } renderCenter(cur()); return true;
+        case 'lymode': lycSetMan(!ui.lyMan); return true;
+        case 'lyline': { const it = lycSong(cur()); if (it) lycGo(Number(el.dataset.k), lycData(it)); return true; }
+        case 'lystep': lycStep(Number(el.dataset.v)); return true;
+        case 'lyblank': lycBlank(); return true;
         case 'savebtn': if (ui.dirty || ui.failed) save(false); else if (!ui.saving) { const o = otherEditor(); lshToast(o ? o + ' กำลังจัดคิวอยู่ (ยังไม่บันทึก) รอให้บันทึกก่อนค่อยแก้คิว' : 'คิวบันทึกล่าสุดแล้ว', o ? 'warn' : 'ok'); } return true;
         case 'where': lsSave('lsh_add_where', el.dataset.v); document.querySelectorAll('.lv-where button').forEach((b) => { const on = b.dataset.v === el.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); return true;
         case 'qpick': qAddMain(el); return true;
@@ -1800,7 +2024,7 @@
         case 'card': {   // เปิดการ์ดเดียวต่อครั้ง; แตะตัวเปิดซ้ำ = ย่อ
           const L = cur(), open = expandedId(L), it = itemById(id); if (!it) return true;
           if (String(keptId(L)) === String(id)) { ui.keep = null; renderList(); renderLand(); return true; }
-          ui.exId = String(open) === String(id) ? 'none' : id; renderList(); return true;
+          ui.exId = String(open) === String(id) ? (pc() ? null : 'none') : id; renderList(); return true;   // โหมด PC: แตะซ้ำ = กลับไปตามเพลงที่เล่น
         }
         case 'notev': { const xb = el.closest('.lv-exp'), it = xb ? itemById(xb.dataset.xid) : null, n = it ? notesOf(it).find((q) => q.id === el.dataset.n) : null; if (n) pop('โน้ตแปะของคุณ', '<span style="white-space:pre-wrap">' + esc(n.t) + '</span>', [{ t: 'ปิด', fn: closeOv }]); return true; }
         case 'copy': { const it = itemById(id); if (it) copyOf(it); return true; }
@@ -1823,10 +2047,13 @@
     function onChange(ev) {
       const t = ev.target;
       if (t && t.id === 'lvQSort' && ui.ov && ui.ov.kind === 'qadd') { ui.ov.sort = t.value; renderQAdd(); }
+      if (t && t.dataset && t.dataset.f === 'mdkey' && ui.ov && ui.ov.kind === 'medley') { const pt = ui.ov.parts[Number(t.dataset.k)]; if (pt) { pt.key = t.value; mdPreview(); } }
     }
     function onInput(ev) {
       const t = ev.target; if (!t || !ui.ov) return;
       else if (t.id === 'lvQAddQ' && ui.ov.kind === 'qadd') { ui.ov.q = t.value; clearTimeout(timers.qq); timers.qq = setTimeout(renderQAdd, 140); }
+      else if (t.id === 'lvMdQ' && ui.ov.kind === 'medley') { ui.ov.q = t.value; clearTimeout(timers.md); timers.md = setTimeout(() => renderMd(true), 140); }
+      else if (t.id === 'lvMdName' && ui.ov.kind === 'medley') { ui.ov.name = t.value; }
       else if (t.id === 'lvReqQ' && ui.ov.kind === 'req') { ui.ov.q = t.value; clearTimeout(timers.rq); timers.rq = setTimeout(renderReqBody, 120); }
     }
     function onKey(ev) { if (ev.key === 'Enter' && ev.target && ev.target.id === 'lvReqQ') { ev.preventDefault(); act('reqok', ev.target, null, ev); } else if (ev.key === 'Enter' && ev.target && ev.target.id === 'lvQVenue') { ev.preventDefault(); act('qgo-ok', ev.target, null, ev); } }
@@ -1930,6 +2157,49 @@
     }
     root.addEventListener('pointerdown', swDown); window.addEventListener('pointermove', swMove); window.addEventListener('pointerup', swUp); window.addEventListener('pointercancel', swUp);
 
+    // ===== 3.2 โหมด PC: ท็อคแบคเป็นช่องขวา · เส้นแบ่งลากปรับความกว้าง (จำในเครื่อง) · คีย์ลัด =====
+    function dockTalk() { if (!window.lshTalk) return; if (pc() && !guest) { if (!$('lvSide').firstChild) window.lshTalk.dock($('lvSide')); } else window.lshTalk.undock(); }
+    const lyOff = LY ? LY.on(() => { if (!disposed) renderCenter(cur()); }) : () => {};
+    if (ui.lyMan && pc() && !guest && LY) LY.startCtl(me);
+    const onPc = () => { if (disposed) return; if (LY) { if (ui.lyMan && pc() && !guest) LY.startCtl(me); else LY.stopCtl(); } dockTalk(); colsSync(); const c = $('lvCenter'); if (c) { c.dataset.sig = ''; if (!pc()) c.innerHTML = ''; } render(); };
+    window.addEventListener('lsh-pc', onPc);
+    const PW = (() => { try { return JSON.parse(localStorage.getItem('lsh_pc_w')) || {}; } catch (e) { return {}; } })();
+    const pwApply = () => { if (PW.l) root.style.setProperty('--lw', PW.l + 'px'); if (PW.r) root.style.setProperty('--rw', PW.r + 'px'); };
+    pwApply();
+    root.querySelectorAll('.lv-split').forEach((sp) => sp.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); const side = sp.dataset.s, rr = root.getBoundingClientRect();
+      try { sp.setPointerCapture(e.pointerId); } catch (x) {} sp.classList.add('on');
+      const mv = (ev) => { if (side === 'l') PW.l = Math.round(Math.max(260, Math.min(rr.width * 0.45, ev.clientX - rr.left))); else PW.r = Math.round(Math.max(260, Math.min(rr.width * 0.4, rr.right - ev.clientX))); pwApply(); };
+      const up = () => { sp.classList.remove('on'); sp.removeEventListener('pointermove', mv); sp.removeEventListener('pointerup', up); sp.removeEventListener('pointercancel', up); lsSave('lsh_pc_w', JSON.stringify(PW)); onColsResize(); };
+      sp.addEventListener('pointermove', mv); sp.addEventListener('pointerup', up); sp.addEventListener('pointercancel', up);
+    }));
+    function onPcKey(ev) {
+      if (disposed || !pc() || ev.metaKey || ev.ctrlKey || ev.altKey || !$('lvRoot')) return;
+      const t = ev.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+      if (ev.key === 'Escape') { if (typing) t.blur(); else if (ui.ov) closeOv(); return; }
+      if (typing || ui.ov || guest) return;
+      if (ev.key === ' ') {   // เหมือนกดปุ่มถัดไป/จบการแสดงที่มุมล่าง
+        ev.preventDefault(); const b = document.querySelector('#lvCtrl [data-a="next"], #lvCtrl [data-a="stop"]'); if (b) b.click(); else qPress(1); return;
+      }
+      if (ev.key === '/') { ev.preventDefault(); openQAdd(); return; }
+      if (ev.key === 'm' || ev.key === 'M' || ev.key === 'ท') { ev.preventDefault(); openMd(); return; }
+      if (ev.key === 't' || ev.key === 'T' || ev.key === 'ะ') { ev.preventDefault(); if (window.lshTalk) window.lshTalk.open(); return; }
+      if (ui.cTab === 'ly') {   // แท็บจอเนื้อร้อง: ลูกศร = เลื่อนบรรทัดบนจอ · B = จอดำ
+        if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') { ev.preventDefault(); lycStep(ev.key === 'ArrowDown' ? 1 : -1); return; }
+        if (ev.key === 'b' || ev.key === 'B' || ev.key === 'ิ') { ev.preventDefault(); lycBlank(); return; }
+      }
+      if (ev.key === 'ArrowUp' || ev.key === 'ArrowDown') {
+        const cards = Array.from(document.querySelectorAll('#lvList .lv-card[data-id]:not(.removed)')); if (!cards.length) return;
+        ev.preventDefault();
+        const L = cur(); let curId = expandedId(L); if (curId == null) { const p = playingOf(L); curId = p ? p.id : null; }
+        let i = cards.findIndex((c) => String(c.dataset.id) === String(curId));
+        i = Math.max(0, Math.min(cards.length - 1, i < 0 ? 0 : i + (ev.key === 'ArrowDown' ? 1 : -1)));
+        ui.exId = cards[i].dataset.id; renderList();
+        const el = document.querySelector('#lvList .lv-card[data-id="' + ui.exId + '"]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+      }
+    }
+    document.addEventListener('keydown', onPcKey);
+
     // หมุนจอ: วาดหน้าแนวนอน/แนวตั้งใหม่
     const landMq = window.matchMedia ? window.matchMedia(LAND_MQ) : null, onLandMq = () => { ui.landKey = null; ui.landOpen = false; render(); };
     if (landMq && landMq.addEventListener) landMq.addEventListener('change', onLandMq);
@@ -1939,6 +2209,7 @@
       onTimer: onTimer,
       autoTick: () => { if (!disposed) { updateProg(); renderStrip(); } },
       dispose: () => {
+        try { window.removeEventListener('lsh-pc', onPc); document.removeEventListener('keydown', onPcKey); if (window.lshTalk) window.lshTalk.undock(); lyOff(); if (LY) LY.stopCtl(); } catch (e) {}   // ออกจากหน้า Live = เลิกคุมจอเนื้อร้อง (จอกลับไปเลื่อนอัตโนมัติ)
         try { window.removeEventListener('resize', onColsResize); document.body.classList.remove('lsh-chord-full'); if (window.lshLiveFull && window.lshLiveFull.on) window.lshLiveFull = null; if (window.lshPageGuard === pageGuard) window.lshPageGuard = null; } catch (e) {}
         try { if (pending && !pending.sending) commitPending(); if (D && ui.dirty && !ui.saving && !nextWarn()) doSave(); } catch (e) {}   // ส่งสิ่งที่ค้างก่อนออกจากหน้า
         try { if (landMq && landMq.removeEventListener) landMq.removeEventListener('change', onLandMq); } catch (e) {}
@@ -1956,6 +2227,7 @@
     const rq = window.__lshExpandReq; window.__lshExpandReq = null;
     if (rq && rq.qid) { ui.exId = rq.mode === 'none' ? 'none' : rq.qid; }
     bind();
+    dockTalk();
     render();
   };
   window.initLivePageModule();

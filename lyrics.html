@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Stage Hub - จอเนื้อร้อง</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* 3.3: จอเนื้อร้องสำหรับลูกค้า (ทีวี / iPad) · เนื้ออย่างเดียว พื้นดำ · บรรทัดก่อนหน้า + ที่กำลังร้อง + อีก 2 บรรทัด */
+    .ly { position: fixed; inset: 0; z-index: 30; background: #000; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: stretch; padding: 4vh 5vw; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default; }
+    .ly-lines { display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
+    .ly-l { width: 100%; text-align: center; white-space: nowrap; line-height: 1.25; font-weight: 700; min-height: 1.25em; }
+    .ly-l.wrap { white-space: normal; }
+    .ly-l.prev { color: rgba(255,255,255,.35); font-weight: 600; }
+    .ly-l.cur { color: #fff; }
+    .ly-l.nx { color: rgba(255,255,255,.6); font-weight: 600; }
+    .ly-l.nx2 { color: rgba(255,255,255,.42); font-weight: 600; }
+    .ly-l.inst { font-style: italic; font-weight: 500; letter-spacing: .5px; }
+    .ly-l.div { color: #f5a524; font-weight: 600; }
+    .ly-l.in { animation: lyIn .28s ease-out; }
+    @keyframes lyIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .ly-title { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; text-align: center; padding: 0 6vw; }
+    .ly-title b { font-size: min(9vw, 13vh); font-weight: 800; line-height: 1.15; }
+    .ly-title span { font-size: min(4vw, 6vh); color: rgba(255,255,255,.6); }
+    .ly-title.msg b { font-size: min(6vw, 9vh); color: rgba(255,255,255,.75); font-weight: 700; }
+    .ly.title-on .ly-lines, .ly.blank .ly-lines, .ly.blank .ly-title { visibility: hidden; }
+    .ly:not(.title-on) .ly-title { display: none; }
+    .ly-dot { position: absolute; right: 14px; bottom: 12px; display: flex; align-items: center; gap: 6px; font-size: 12px; color: rgba(255,255,255,.28); }
+    .ly-dot i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.28); }
+    .ly-dot.pc i { background: #35e6c0; }
+    .ly-bar { position: absolute; left: 12px; top: calc(12px + env(safe-area-inset-top, 0px)); display: flex; gap: 8px; transition: opacity .25s; }
+    .ly-bar.hidden { opacity: 0; pointer-events: none; }
+    .ly-bar button { height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: #fff; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    body.lsh-page-lyrics > header, body.lsh-page-lyrics > nav, body.lsh-page-lyrics #lshBanners, body.lsh-page-lyrics #tbsHandle { display: none !important; }
+  </style>
+</head>
+<body>
+
+<div class="ly title-on" id="lyRoot">
+  <div class="ly-lines"><div class="ly-l prev" id="ly0"></div><div class="ly-l cur" id="ly1"></div><div class="ly-l nx" id="ly2"></div><div class="ly-l nx nx2" id="ly3"></div></div>
+  <div class="ly-title msg" id="lyTitle"><b>จอเนื้อร้อง</b><span>รอเพลงที่กำลังเล่น…</span></div>
+  <div class="ly-dot" id="lyDot"><i></i><span>เลื่อนอัตโนมัติ</span></div>
+  <div class="ly-bar hidden" id="lyBar"><button type="button" data-a="exit">ออก</button><button type="button" data-a="fs">เต็มจอ</button></div>
+</div>
+
+<script>
+  window.initLyricsPageModule = function() {
+    if (window.__ly && window.__ly.dispose) { try { window.__ly.dispose(); } catch (e) {} }
+    const $ = (id) => document.getElementById(id);
+    let session = {}; try { session = JSON.parse(localStorage.getItem('lsh_session') || '{}'); } catch (e) {}
+    const room = lshRoom(session), LY = window.lshLyr;
+    if (window.lshReady) window.lshReady();
+    if (!room || !LY) return;
+    try { localStorage.setItem('lsh_last_page', 'lyrics'); } catch (e) {}
+    const S = { q: [], playing: null, data: null, dataFor: '', loadedAt: 0, sig: '', disposed: false };
+    const real = (x) => !!x && x.type !== 'dummy_start' && x.type !== 'dummy_end' && x.type !== 'break';
+
+    // ===== คิว: เพลงที่กำลังเล่น → โหลดเนื้อ =====
+    const qRef = db.ref('rooms/' + room + '/queue/songs');
+    const qCb = (sn) => {
+      const v = sn.val(); S.q = Array.isArray(v) ? v : Object.values(v || {});
+      S.playing = S.q.find((x) => x && x.status === 'playing') || null;
+      const p = S.playing, key = real(p) ? String(p.id) + '|' + (p.key || '') + '|' + JSON.stringify(p.parts || '') : '';
+      if (key !== S.dataFor) {
+        S.dataFor = key; S.data = null; S.loadedAt = Date.now();
+        if (key) LY.load(p, S.q).then((d) => { if (S.dataFor === key) { S.data = d; paint(); } }).catch(() => { if (S.dataFor === key) { S.data = { rows: [], N: 0, dur: 240 }; paint(); } });
+      }
+      paint();
+    };
+    qRef.on('value', qCb);
+    const offCue = LY.on(() => paint());
+
+    // ===== ตำแหน่ง: PC คุมอยู่ = ตามที่ PC สั่ง · ไม่มี = เลื่อนเองตามเวลาเพลง =====
+    function view() {
+      const p = S.playing;
+      if (!p || p.type === 'dummy_start') return { msg: 'จอเนื้อร้อง', sub: 'รอเริ่มการแสดง…' };
+      if (p.type === 'break') return { msg: 'พักสักครู่', sub: '' };
+      if (p.type === 'dummy_end') return { msg: (window.lshPlain ? lshPlain(p.title) : p.title) || 'จบการแสดง', sub: '' };
+      const title = { title: p.title || '', sub: Array.isArray(p.parts) && p.parts.length ? p.parts.map((x) => x.title).join(' · ') : (p.artist && p.artist !== '-' ? p.artist : '') };
+      const ctl = LY.controlled(), c = LY.st.cue;
+      if (ctl && c && c.blank) return { blank: true, ctl: true };
+      const d = S.data; if (!d || !d.rows.length) return Object.assign(title, { ctl: ctl });
+      if (ctl) {
+        if (!c || String(c.qid) !== String(p.id) || !(c.line >= 0)) return Object.assign(title, { ctl: true });
+        return { pos: LY.rowAt(d.rows, c.line), ctl: true };
+      }
+      const t0 = Number(p.startedAt) > 0 ? Number(p.startedAt) : S.loadedAt, sec = (Date.now() - t0) / 1000;
+      if (sec < 4) return title;   // ขึ้นเพลงใหม่: โชว์ชื่อเพลงสั้นๆ ก่อน
+      return { pos: LY.rowAt(d.rows, Math.floor(Math.min(0.999, sec / (d.dur || 240)) * d.N)) };
+    }
+    const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function fit(el, px) {   // ย่อให้พอดีบรรทัด (ถึง 60%) ไม่พอค่อยขึ้นบรรทัดใหม่
+      el.classList.remove('wrap'); el.style.fontSize = px + 'px';
+      const cw = el.clientWidth; if (!cw) return; let f = px;
+      for (let k = 0; k < 4 && el.scrollWidth > cw && f > px * 0.6; k++) { f = Math.max(px * 0.6, f * cw / el.scrollWidth * 0.97); el.style.fontSize = f + 'px'; }
+      if (el.scrollWidth > cw) el.classList.add('wrap');
+    }
+    function paint() {
+      if (S.disposed || !$('lyRoot')) return;
+      const v = view(), r = $('lyRoot');
+      $('lyDot').classList.toggle('pc', !!v.ctl); $('lyDot').lastChild.textContent = v.ctl ? 'เลื่อนตาม PC' : 'เลื่อนอัตโนมัติ';
+      r.classList.toggle('blank', !!v.blank);
+      const sig = JSON.stringify([v.msg, v.sub, v.title, v.pos, v.blank, S.dataFor, !!S.data, window.innerWidth, window.innerHeight]);
+      if (sig === S.sig) return; const prevPos = S.lastPos; S.sig = sig;
+      const isTitle = v.pos == null && !v.blank;
+      r.classList.toggle('title-on', isTitle);
+      if (isTitle) {
+        const t = $('lyTitle'); t.classList.toggle('msg', !!v.msg);
+        t.innerHTML = '<b>' + esc(v.msg || v.title) + '</b>' + ((v.msg ? v.sub : v.sub) ? '<span>' + esc(v.sub) + '</span>' : '');
+        S.lastPos = null; return;
+      }
+      if (v.blank) return;
+      const rows = S.data.rows, base = Math.min(window.innerWidth * 0.07, window.innerHeight * 0.11), scale = [0.55, 1, 0.68, 0.6];
+      [0, 1, 2, 3].forEach((k) => {
+        const el = $('ly' + k), row = rows[v.pos - 1 + k];
+        el.className = 'ly-l ' + ['prev', 'cur', 'nx', 'nx nx2'][k] + (row ? ' ' + (row.kind === 'inst' ? 'inst' : row.kind === 'div' ? 'div' : '') : '');
+        el.textContent = row ? (row.kind === 'div' ? '— ' + row.t + ' —' : row.t) : '';
+        fit(el, Math.round(base * scale[k]));
+        if (prevPos != null && prevPos !== v.pos) { void el.offsetWidth; el.classList.add('in'); }
+      });
+      S.lastPos = v.pos;
+    }
+    const tick = setInterval(paint, 250);
+    const onResize = () => { S.sig = ''; paint(); };
+    window.addEventListener('resize', onResize);
+
+    // ===== แตะจอ = ปุ่มออก / เต็มจอ (ซ่อนเองใน 4 วิ) =====
+    let barT = 0;
+    const root = $('lyRoot');
+    root.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-a]');
+      if (b && b.dataset.a === 'exit') { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} try { localStorage.setItem('lsh_last_page', 'monitor'); } catch (x) {} setActiveNav('monitor'); return; }
+      if (b && b.dataset.a === 'fs') { try { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen).call(d); } catch (x) {} }
+      $('lyBar').classList.remove('hidden'); clearTimeout(barT); barT = setTimeout(() => { const x = $('lyBar'); if (x) x.classList.add('hidden'); }, 4000);
+    });
+
+    window.__ly = { dispose: () => { S.disposed = true; clearInterval(tick); clearTimeout(barT); window.removeEventListener('resize', onResize); try { qRef.off('value', qCb); } catch (e) {} offCue(); window.__ly = null; } };
+    paint();
+  };
+  window.initLyricsPageModule();
+</script>
+</body>
+</html>

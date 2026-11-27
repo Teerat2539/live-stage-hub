@@ -3314,3 +3314,246 @@ body:is(.lsh-chord-full, .lsh-mon-full) #tbsHandle { opacity: .5; transform: sca
 body:is(.lsh-chord-full, .lsh-mon-full) #tbsHandle.out { opacity: 1; }
 body.lsh-chord-full #tbsHandle { bottom: 68px; }   /* ติดขอบบนของปุ่มเลื่อนเพลงที่ย่อแล้ว (วัดจริง: ช่องว่าง 0 เหมือนตอนปกติ) */
 body.lsh-mon-full #tbsHandle { bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+
+/* ===== 3.2 โหมด PC ===== */
+body.lsh-pc.lsh-page-live #tbsHandle { display: none !important; }   /* ท็อคแบคเป็นช่องขวาอยู่แล้ว */
+.tbs-to { display: none; flex: none; flex-wrap: wrap; align-items: center; gap: 6px; }
+body.lsh-pc .tbs-to { display: flex; }
+.tbs-to .lbl { width: 100%; font-size: 12px; color: var(--text-3); }
+.tbs-to button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.tbs-to button i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); opacity: .6; }
+.tbs-to button.on-line i { background: var(--live); opacity: 1; }
+.tbs-to button.sel { background: var(--live); border-color: var(--live); color: var(--live-ink); }
+.tbs-to button.sel i { background: var(--live-ink); }
+.tbs-sheet.docked { position: static; transform: none; transition: none; width: 100%; max-width: none; height: 100%; max-height: none; border-radius: 0; box-shadow: none; padding: 12px 14px; background: var(--bg); }
+.tbs-sheet.docked .tbs-grab, .tbs-sheet.docked .tbs-x { display: none; }
+.tbs-sheet.docked .tbs-chat { flex: 1 1 auto; height: auto; min-height: 120px; }
+.pcm-seg { display: flex; gap: 6px; margin-top: 10px; }
+.pcm-seg button { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.pcm-seg button.on { background: var(--live); border-color: var(--live); color: var(--live-ink); }
+
+/* ===== 3.5 โหมด PC: เตรียมลิสต์ที่บ้าน ===== */
+/* แก้ลิสต์: คลังเพลงซ้าย 46% · ลิสต์ขวา (ลากเพลงจากซ้ายไปขวาได้) */
+body.lsh-pc .setlists-page #playlistEditorOverlay { justify-content: flex-end; }
+body.lsh-pc .setlists-page #playlistEditorDrawer { left: 46%; right: 0; top: 0; bottom: 0 !important; max-height: none; border-radius: 0; border-top: 0; border-left: 1px solid var(--line); box-shadow: none; transition: none; }
+body.lsh-pc .setlists-page #songSelectorOverlay { right: 54%; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+body.lsh-pc .setlists-page #songSelectorDrawer { width: 46% !important; border-radius: 0 !important; border-right: 1px solid var(--line) !important; box-shadow: none !important; }
+body.lsh-pc .setlists-page #songSelectorOverlay.sl-dragging #songSelectorDrawer { opacity: 1; }
+.sl-sum { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.sl-sum span { display: inline-flex; align-items: center; gap: 6px; }
+.sl-sum i { width: 8px; height: 8px; border-radius: 50%; }
+.sl-sum .tot { font-weight: 700; color: var(--text); margin-left: auto; }
+.sl-sum .miss { width: 100%; font-size: 12px; color: var(--text-3); }
+/* ตารางแก้ข้อมูลเพลง */
+.sg-tbl-btn { display: none !important; }
+body.lsh-pc .sg-tbl-btn { display: inline-flex !important; }
+.stb-ov { position: fixed; inset: 0; z-index: 15500; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.stb-box { width: min(1200px, 100%); height: 100%; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.stb-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.stb-head b { font-size: 17px; white-space: nowrap; }
+.stb-q { flex: 1; max-width: 360px; height: 38px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; }
+.stb-n { flex: 1; font-size: 13px; color: var(--text-3); }
+.stb-x { height: 38px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.stb-wrap { flex: 1; overflow: auto; }
+.stb { width: 100%; border-collapse: collapse; font-size: 14px; }
+.stb th { position: sticky; top: 0; z-index: 1; background: var(--surface-2); text-align: left; font-weight: 600; font-size: 12px; color: var(--text-3); padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.stb th.s, .stb td.s { width: 90px; }
+.stb td { padding: 0; border-bottom: 1px solid var(--line); }
+.stb input { width: 100%; height: 36px; padding: 0 10px; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 14px; }
+.stb input:focus { outline: 2px solid var(--live); outline-offset: -2px; background: var(--surface-2); }
+.stb input.ok { animation: stbOk 1.2s ease-out; }
+@keyframes stbOk { 0% { background: var(--live-soft); } 100% { background: transparent; } }
+.stb-foot { padding: 8px 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); }
+
+/* ===== 3.7 รายละเอียดเพลง + ฟอร์มเพลง แบบ iPhone ===== */
+#songDetailDrawer.sk-sheet { padding: 10px 18px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.sk-head { position: relative; display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 12px; }
+.sk-ht { flex: 1; min-width: 0; }
+.sk-ht h3 { margin: 0; font-size: 22px; font-weight: 700; color: var(--text) !important; line-height: 1.25; overflow-wrap: anywhere; }
+.sk-art { font-size: 15px; color: var(--text-2); margin-top: 2px; }
+.sk-link { flex: none; background: none; border: 0; padding: 4px 2px; font: inherit; font-size: 16px; color: var(--live); cursor: pointer; }
+.sk-link.b { font-weight: 700; }
+.sk-more { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.sk-menu { position: absolute; right: 0; top: 40px; z-index: 3; min-width: 220px; padding: 6px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.35); }
+.sk-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 15px; color: var(--text); cursor: pointer; }
+.sk-menu button.is-danger { color: var(--danger); }
+.sk-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+#songDetailDrawer.cat-mode .sk-tiles { grid-template-columns: repeat(3, 1fr); }
+.sk-tiles > div { background: var(--surface-2); border-radius: 12px; padding: 8px 6px; text-align: center; min-width: 0; }
+.sk-tiles small { display: block; font-size: 11px; color: var(--text-3); }
+.sk-tiles b { display: block; font-size: 19px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sk-tiles b.k { color: var(--live); } .sk-tiles b.n { color: var(--next); }
+.sk-lbl { display: flex; align-items: baseline; gap: 8px; font-size: 12px; color: var(--text-3); margin: 0 2px 6px; }
+.sk-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sk-tag { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 13px; display: inline-flex; align-items: center; cursor: pointer; }
+.sk-tag.add { border-style: dashed; border-color: var(--live); color: var(--live); background: transparent; }
+.sk-tagin { height: 30px; width: 110px; padding: 0 12px; border-radius: 999px; border: 1px dashed var(--live); background: transparent; color: var(--text); font: inherit; font-size: 13px; }
+.sk-group { border-radius: 14px; background: var(--surface-2); overflow: hidden; margin-bottom: 14px; }
+.sk-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 0 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.sk-group > .sk-row:first-child, .sk-group > .sk-row.hidden + .sk-row { border-top: 0; }
+button.sk-row { cursor: pointer; } button.sk-row:active { background: var(--surface-3); }
+.sk-row > span { flex: 1; } .sk-row > i { font-style: normal; color: var(--text-3); font-size: 18px; }
+.sk-row em { font-style: normal; font-size: 14px; color: var(--text-3); } .sk-row em.ok { color: var(--ios-green, #34c759); }
+.sk-row.sk-add > span { color: var(--live); font-weight: 600; }
+.sk-row input { width: 90px; height: 34px; padding: 0 8px; border: 0; border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; text-align: right; }
+.sk-tap { flex: none; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--live); background: transparent; color: var(--live); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sk-lists { font-size: 12px; color: var(--text-3); margin: 0 2px; }
+#songDetailDrawer .cat-note { margin-bottom: 12px; }
+/* ฟอร์ม */
+#songFormOverlay .sk-form { padding: 12px 16px 16px; max-height: 92dvh; overflow-y: auto; }
+.sk-fhead { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.sk-fhead h3 { flex: 1; margin: 0; text-align: center; font-size: 17px; font-weight: 700; color: var(--text) !important; }
+.sk-field { display: block; padding: 8px 14px; border-top: 1px solid var(--line); }
+.sk-group > .sk-field:first-child { border-top: 0; }
+.sk-field small { display: block; font-size: 11px; color: var(--text-3); }
+.sk-field input { width: 100%; height: 30px; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; }
+.sk-field input:focus { outline: 0; }
+.sk-kshow { font-size: 15px; color: var(--live); }
+.sk-keys { margin-bottom: 14px; }
+.sk-notes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; }
+.sk-keys button { height: 40px; border-radius: 10px; border: 0; background: var(--surface-2); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.sk-keys button.on { background: var(--live); color: var(--live-ink); }
+.sk-mods { display: flex; gap: 6px; }
+.sk-seg { flex: 1; display: flex; gap: 2px; padding: 2px; border-radius: 12px; background: var(--surface-2); }
+.sk-seg button { flex: 1; height: 36px; background: transparent; font-size: 15px; }
+.sk-note { font-size: 12px; color: var(--text-3); margin: 0 2px; }
+/* เพิ่มหลายเพลง: หน้าตาเข้าชุด */
+.bk-box { border-radius: 18px 18px 0 0; }
+.bk-h { font-weight: 700; } .bk-go, .bk-ghost { font-weight: 600; }
+.bk-row input { border: 0; background: var(--surface-2); }
+.bk-x { border: 0; }
+#songDetailDrawer.sk-sheet, #songFormOverlay .sk-form { background: var(--bg) !important; }
+.sk-tiles > div, .sk-group, .sk-keys button, .sk-seg, .sk-tag, .sk-more, .sk-menu { background: var(--surface); }
+.sk-keys button.on { background: var(--live); }
+.sk-seg button { background: transparent; } .sk-seg button.on { background: var(--live); }
+.sk-row input { background: var(--surface-2); }
+
+/* ===== 3.8 หน้าตั้งค่าแบบ iPhone ===== */
+.settings-tabs.set-menu.sx { gap: 0; }
+.sx-prof { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; margin-bottom: 18px; border: 0; border-radius: 14px; background: var(--surface); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.sx-av { width: 48px; height: 48px; flex: none; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+.sx-pt { flex: 1; min-width: 0; } .sx-pt b { display: block; font-size: 18px; font-weight: 700; } .sx-pt small { display: block; font-size: 13px; color: var(--text-3); }
+.sx-prof > i, .sx-r > i { font-style: normal; color: var(--text-3); font-size: 18px; }
+.sx-h { font-size: 12px; color: var(--text-3); margin: 0 14px 6px; } .sx-h small { opacity: .8; margin-left: 4px; }
+.sx-g { border-radius: 14px; background: var(--surface); overflow: hidden; margin-bottom: 18px; }
+.sx-r { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; font-size: 15px; text-align: left; }
+.sx-g > .sx-r:first-child, .sx-g > .sx-r.hidden + .sx-r { border-top: 0; }
+.sx-r.hidden { display: none !important; }
+button.sx-r { cursor: pointer; } button.sx-r:active { background: var(--surface-2); }
+.sx-r > span { flex: 1; min-width: 0; } .sx-r > span small { display: block; font-size: 11px; color: var(--text-3); }
+.sx-r > em { font-style: normal; font-size: 14px; color: var(--text-3); }
+.sx-seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--surface-2); flex: none; }
+.sx-seg button { height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.sx-seg button.on { background: var(--live); color: var(--live-ink); }
+.sx-out { width: 100%; min-height: 48px; border: 0; border-radius: 14px; background: var(--surface); color: var(--danger); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.sx-ver { text-align: center; font-size: 12px; color: var(--text-3); margin: 12px 0 4px; }
+.sx-note { font-size: 13px; color: var(--text-3); margin: 0 4px 12px; line-height: 1.6; }
+.sx-danger { color: var(--danger); }
+.sx-hidebtn { display: none !important; }
+.settings-page .sk-group { background: var(--surface); }
+.settings-page .sk-field input:disabled { color: var(--text-3); background: transparent; }
+/* หน้าย่อย: การ์ดเป็นกลุ่มแบบ iPhone หัวข้อเล็กสีเทา */
+.settings-page .settings-content .settings-card { background: var(--surface); border-radius: 14px; padding: 12px 14px; margin-bottom: 18px; }
+.settings-page .settings-content .settings-card h3 { font-size: 12px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--text-3) !important; border: 0 !important; padding: 0 !important; margin: 0 0 8px !important; }
+
+/* ===== 3.9 หน้ารวมลิสต์เพลง ===== */
+.pl-top { display: flex; align-items: center; gap: 10px; margin: 2px 2px 14px; }
+.pl-top h2 { flex: 1; margin: 0; font-size: 26px; font-weight: 700; }
+.pl-newbtn { height: 38px; padding: 0 16px; border-radius: 19px; border: 0; background: var(--live); color: var(--live-ink); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pl-h { font-size: 12px; color: var(--text-3); margin: 0 12px 6px; }
+.pl-g { border-radius: 14px; background: var(--surface); overflow: hidden; margin-bottom: 18px; }
+.pl-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--line); cursor: pointer; }
+.pl-g > .pl-row:first-child { border-top: 0; }
+.pl-row:active { background: var(--surface-2); }
+.pl-row.past .pl-d, .pl-row.past .pl-m { opacity: .72; }
+.pl-d { width: 46px; flex: none; text-align: center; line-height: 1.1; }
+.pl-d b { display: block; font-size: 20px; font-weight: 700; } .pl-d small { display: block; font-size: 11px; color: var(--text-3); }
+.pl-m { flex: 1; min-width: 0; } .pl-m b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .pl-m small { display: block; font-size: 12px; color: var(--text-3); margin-top: 1px; }
+.pl-badge { flex: none; font-size: 11px; font-weight: 600; color: var(--next); border: 1px solid var(--next); border-radius: 999px; padding: 1px 8px; }
+.pl-star { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: none; color: var(--text-3); font-size: 20px; cursor: pointer; }
+.pl-star.on { color: var(--next); }
+.pl-empty { text-align: center; padding: 48px 16px; color: var(--text-3); } .pl-empty b { display: block; font-size: 17px; color: var(--text); margin-bottom: 4px; }
+.setlists-page .pl-new { width: min(440px, 100%); max-height: 90dvh; overflow-y: auto; background: var(--bg); padding: 12px 14px 16px; }
+.pl-new .sk-group { background: var(--surface); }
+.pl-new .sk-row em.ck { color: var(--live); }
+.pl-new .sk-row small { color: var(--text-3); font-size: 12px; margin-left: 4px; }
+.pl-venues { display: flex; flex-wrap: wrap; gap: 6px; margin: -6px 2px 14px; }
+.pl-venues .sk-tag { background: var(--surface); }
+.pl-copypick { margin-top: -4px; }
+
+/* ===== 3.10 หน้าแก้คอร์ด ===== */
+.ce-bar .sk-link { padding: 6px 4px; }
+.ce-ttl { text-align: center; }
+.ce-opts { align-items: center; gap: 8px; }
+.ce-sp { flex: 1; }
+.ce-keybtn, .ce-ur { height: 34px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--surface-2); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.ce-keybtn b { color: var(--live); margin-left: 4px; }
+.ce-ur { width: 38px; padding: 0; font-size: 18px; }
+.ce-keypop { flex: none; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--line); margin: 0; }
+.ce-keypop.hidden { display: none; }
+.ce-keypop button, .ce-pad button { background: var(--surface-2); }
+.ce-keypop button.on, .ce-pad button.on { background: var(--live); color: var(--live-ink); }
+.ce-keypop .sk-seg button { background: transparent; } .ce-keypop .sk-seg button.on { background: var(--live); }
+.ce-tabs { gap: 2px; margin: 8px 10px 0; padding: 2px; border-radius: 10px; background: var(--surface-2); }
+.ce-tab { height: 32px; border-radius: 8px; background: transparent; font-weight: 600; font-size: 14px; }
+.ce-tab.on { background: var(--live); color: var(--live-ink); }
+.ce-tools { flex-direction: column; gap: 6px; overflow: visible; }
+.ce-trow { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.ce-tl { flex: none; width: 74px; font-size: 11px; color: var(--text-3); }
+.ce-tb { height: 34px; min-width: 40px; padding: 0 10px; font-size: 14px; border: 0; }
+.ce-tb.ce-sec { background: var(--next-soft); color: var(--next); }
+.ce-tb.ce-chd { background: var(--live-soft); color: var(--live); }
+.ce-tb.ce-more { background: var(--surface-2); color: var(--text-2); font-weight: 600; }
+.ce-pad { flex: none; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.ce-pad.hidden { display: none; }
+.ce-pad .sk-notes button { height: 36px; border: 0; border-radius: 9px; color: var(--text); font: inherit; font-size: 15px; font-weight: 600; }
+.ce-padq { display: flex; flex-wrap: wrap; gap: 6px; }
+.ce-padq button { height: 32px; padding: 0 10px; border: 0; border-radius: 8px; color: var(--text); font: inherit; font-size: 13px; font-weight: 600; }
+.ce-padq .ce-padins { margin-left: auto; background: var(--live) !important; color: var(--live-ink); }
+.ce-padhint { font-size: 11px; color: var(--text-3); margin-top: 4px; }
+.ce-ok { flex: none; display: flex; align-items: center; gap: 10px; padding: 8px 14px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 1px solid var(--line); font-size: 14px; }
+.ce-ok span { flex: 1; } .ce-ok small { color: var(--text-3); font-size: 11px; }
+/* PC / iPad: พิมพ์คู่กับตัวอย่างเสมอ (ไม่ต้องสลับแท็บตัวอย่าง) */
+body.lsh-pc .ce-prev { display: block !important; border-left: 1px solid var(--line); }
+body.lsh-pc #ceText { display: block !important; }
+body.lsh-pc #ceTabP { display: none; }
+
+/* ===== 3.12 หน้าก่อนเข้าใช้งาน + แผงวงของฉัน ===== */
+.lnd-foot { display: flex; flex-direction: column; gap: 8px; }
+.lnd-join { width: 100%; min-height: 50px; border-radius: 14px; border: 0; background: var(--surface); color: var(--text); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+.overlay.lsh-full { background: var(--bg) !important; backdrop-filter: none; align-items: stretch !important; justify-content: center; padding: 0 !important; z-index: 20020; }
+.overlay.lsh-full > .box { width: 100%; max-width: 440px; max-height: none; height: 100%; margin: 0 auto; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: transparent !important; padding: calc(10px + env(safe-area-inset-top, 0px)) 18px 24px !important; overflow-y: auto; text-align: left; animation: none; }
+.lf-head { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; }
+.lf-head h3 { flex: 1; margin: 0 !important; text-align: center; font-size: 17px; font-weight: 700; color: var(--text) !important; }
+.lf-head > span { width: 64px; }
+.lf-back { width: 64px; text-align: left; border: 0; background: none; color: var(--live); font: inherit; font-size: 16px; padding: 6px 0; cursor: pointer; }
+.lf-sub { font-size: 13px; color: var(--text-3); text-align: center; margin: 0 0 18px; }
+.lf-field { display: block; padding: 8px 14px; border-radius: 14px; background: var(--surface); margin-bottom: 16px; }
+.lf-field small { display: block; font-size: 11px; color: var(--text-3); }
+.lf-field input { width: 100%; height: 30px; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; color: var(--text); font: inherit; font-size: 17px; outline: 0; box-shadow: none !important; }
+.lf-hint { font-size: 12px; color: var(--text-3); margin: 8px 4px 18px; }
+.lf-link { display: block; width: 100%; margin-top: 14px; border: 0; background: none; color: var(--live); font: inherit; font-size: 14px; cursor: pointer; }
+.lf-group { border-radius: 14px; background: var(--surface); overflow: hidden; }
+.lf-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.lf-group > .lf-row:first-child { border-top: 0; }
+.lf-row:active { background: var(--surface-2); }
+.lf-row > span { flex: 1; min-width: 0; } .lf-row b { display: block; font-size: 16px; } .lf-row small { display: block; font-size: 12px; color: var(--text-3); }
+.lf-row > i { font-style: normal; color: var(--live); font-size: 18px; }
+#joinBandModal .join-lbl { font-size: 12px; color: var(--text-3); }
+#joinBandModal #joinNickInput { height: 46px; border-radius: 14px; border: 0; background: var(--surface); padding: 0 14px; font-size: 17px; }
+/* แผงวงของฉัน */
+.band-sheet .bp-h { margin: 0 0 14px; font-size: 20px; font-weight: 700; }
+.band-sheet .bp-lbl { font-size: 12px; color: var(--text-3); margin: 0 4px 6px; }
+.band-sheet .band-code { margin-bottom: 16px; border-radius: 14px; }
+.band-sheet .bp-g { border-radius: 14px; background: var(--surface); overflow: hidden; margin-bottom: 12px; }
+.band-sheet .bp-g .band-row { border: 0; border-top: 1px solid var(--line); border-radius: 0; margin: 0; background: none; }
+.band-sheet .bp-g .band-row:first-child { border-top: 0; }
+.band-sheet .bp-g .band-row.on { background: var(--live-soft); }
+.band-sheet .bp-note { margin: 6px 4px 0; line-height: 1.5; }
+.overlay.lsh-full .box .lf-back, .overlay.lsh-full .box .lf-link { width: auto !important; min-width: 0 !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 6px 0 !important; border: 0 !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; color: var(--live) !important; font-size: 16px !important; font-weight: 500 !important; text-align: left; }
+.overlay.lsh-full .box .lf-back { width: 64px !important; }
+.overlay.lsh-full .box .lf-link { display: block; width: 100% !important; text-align: center; font-size: 14px !important; margin-top: 14px !important; }
+.overlay.lsh-full .box .lf-field { text-align: left; }
+.overlay.lsh-full .box .lf-field input { height: 30px !important; min-height: 0 !important; }
+.overlay.lsh-full .box .pin-lbl, .overlay.lsh-full .box .join-lbl { text-align: left; margin-left: 4px; }
+.overlay.lsh-full .box .lf-row { width: 100% !important; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; background: none !important; padding: 10px 14px !important; justify-content: flex-start; }

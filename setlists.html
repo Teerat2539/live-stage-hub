@@ -4,18 +4,9 @@
 <link rel="stylesheet" href="style.css">
 
 <div class="setlists-page">
-  <!-- แถบควบคุมด้านบนสุด -->
-  <div class="top-action-bar">
-    <button id="btnOpenCreatePlaylist" class="btn-action-primary"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg> สร้างลิสต์เพลงใหม่</button>
-    <button id="btnOpenCalendar" class="btn-action-icon" title="ค้นหาตามวันที่"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-calendar"/></svg></button>
-  </div>
+  <!-- 3.9: หัวหน้า · ปุ่มสร้างลิสต์ (ปฏิทินกรองวันที่เอาออกแล้ว: แบ่งกลุ่มตามเดือนแทน) -->
+  <div class="pl-top"><h2>ลิสต์เพลง</h2><button id="btnOpenCreatePlaylist" type="button" class="pl-newbtn">+ สร้าง</button></div>
 
-  <!-- แถบแจ้งสถานะการกรองวันที่ -->
-  <div id="filterDateNotice" class="hidden" style="display:flex;justify-content:space-between;align-items:center;background:var(--c-1e202c);padding:8px 12px;border-radius:8px;margin-bottom:12px;border:1px solid var(--c-00f2d1)">
-    <span style="font-size:12px;color:var(--c-00f2d1)"><svg class="ic" aria-hidden="true"><use href="#i-calendar"/></svg> กรองแสดงเฉพาะ: <b id="selectedDateText">-</b></span>
-    <button id="btnClearDateFilter" style="background:none;border:none;color:var(--c-ef4444);font-size:12px;cursor:pointer;font-weight:bold"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg> เคลียร์การกรอง</button>
-  </div>
-  
   <!-- รายการแฟ้มลิสต์เพลง -->
   <div id="masterPlaylistList" class="playlist-list">
     <p class="u-empty">กำลังโหลดแฟ้มลิสต์เพลง...</p>
@@ -23,42 +14,22 @@
 
   <!-- ================= MODALS & DRAWERS ================= -->
 
-  <!-- 1. Pop-up เลือกวันที่จากปฏิทิน (Multi-Date Selector) -->
-  <div id="calendarModal" class="setlist-overlay hidden" onclick="window.closeCalendarModalAndFilter()">
-    <div class="setlist-form-box" onclick="event.stopPropagation()" style="width:310px">
-      <div class="cal-header">
-        <button id="btnCalPrev" style="background:var(--c-222430);border:1px solid var(--c-333333);color:var(--c-00f2d1);padding:4px 10px;border-radius:6px;cursor:pointer">◄</button>
-        <span id="calMonthYearTitle" style="font-weight:bold;color:var(--c-ffffff);font-size:14px">-</span>
-        <button id="btnCalNext" style="background:var(--c-222430);border:1px solid var(--c-333333);color:var(--c-00f2d1);padding:4px 10px;border-radius:6px;cursor:pointer">►</button>
-      </div>
-
-      <!-- ปฏิทิน Grid -->
-      <div id="calendarGrid" class="cal-grid"></div>
-
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px;border-top:1px solid var(--c-333333);padding-top:10px">
-        <button id="btnClearCalSelections" style="background:none;border:none;color:var(--c-ef4444);font-size:12px;cursor:pointer">ล้างการเลือกวัน</button>
-        <button onclick="window.closeCalendarModalAndFilter()" style="padding:6px 14px;border-radius:6px;border:none;background:var(--c-00f2d1);color:var(--c-000000);font-weight:bold;cursor:pointer;font-size:12px">ตกลง</button>
-      </div>
-    </div>
-  </div>
-
   <!-- 2. Pop-up สร้างลิสต์เพลงใหม่ -->
   <div id="createPlaylistModal" class="setlist-overlay hidden" onclick="window.closeCreateModal()">
-    <div class="setlist-form-box" onclick="event.stopPropagation()">
-      <h3 style="color:var(--c-00f2d1);margin-bottom:12px">สร้างแฟ้มลิสต์เพลงใหม่</h3>
-      <div class="form-group">
-        <label>ชื่อร้าน / สถานที่ *</label>
-        <input type="text" id="inputPlaylistVenue" placeholder="เช่น ร้านระเบียงไม้">
+    <div class="setlist-form-box pl-new" onclick="event.stopPropagation()">
+      <div class="sk-fhead"><button type="button" class="sk-link" onclick="window.closeCreateModal()">ยกเลิก</button><h3>ลิสต์ใหม่</h3><button id="btnSubmitCreatePlaylist" type="button" class="sk-link b">สร้าง</button></div>
+      <div class="sk-group">
+        <label class="sk-field"><small>ชื่อร้าน / งาน *</small><input type="text" id="inputPlaylistVenue" placeholder="เช่น ร้านระเบียงไม้" autocomplete="off"></label>
+        <label class="sk-field"><small>วันที่เล่น *</small><input type="date" id="inputPlaylistDate"></label>
       </div>
-      <div class="form-group">
-        <label>วันที่เล่น *</label>
-        <input type="date" id="inputPlaylistDate">
+      <div class="pl-venues" id="plRecentVenues"></div>
+      <div class="sk-lbl">เริ่มจาก</div>
+      <div class="sk-group" id="plStartFrom">
+        <button type="button" class="sk-row" data-from="blank"><span>ลิสต์ว่าง</span><em class="ck">✓</em></button>
+        <button type="button" class="sk-row" data-from="copy"><span>คัดลอกจากลิสต์เดิม</span><em id="plCopyName"></em><i>›</i></button>
+        <button type="button" class="sk-row" id="btnCreateFromText"><span>นำเข้าจากข้อความ / ไฟล์</span><i>›</i></button>
       </div>
-      <div class="modal-actions">
-        <button id="btnSubmitCreatePlaylist" class="btn-primary">สร้างและจัดเพลง</button>
-        <button id="btnCreateFromText" class="btn-ghost" type="button">นำเข้าจากข้อความ</button>
-        <button onclick="window.closeCreateModal()" class="btn-ghost">ยกเลิก</button>
-      </div>
+      <div id="plCopyPick" class="pl-copypick hidden"></div>
     </div>
   </div>
 
@@ -77,6 +48,7 @@
           <button id="btnDetailStar" class="pl-btn" aria-label="ติดดาว"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-star"/></svg></button>
           <button id="btnDetailExport" class="pl-btn" title="ส่งออกลิสต์ (คัดลอกเป็นข้อความ)" aria-label="ส่งออกลิสต์"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-upload"/></svg></button>
           <button id="btnDetailImport" class="pl-btn" title="นำเข้าลิสต์จากข้อความ" aria-label="นำเข้าลิสต์จากข้อความ"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-download"/></svg></button>
+          <button id="btnDetailDup" class="pl-btn" title="ทำซ้ำลิสต์นี้ (สร้างลิสต์ใหม่จากเพลงชุดนี้)" aria-label="ทำซ้ำลิสต์นี้"><svg class="ic ic-solo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
           <button id="btnDetailEdit" class="pl-btn" aria-label="แก้ไขลิสต์"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-edit"/></svg></button>
           <button id="btnDetailDelete" class="pl-btn pl-del" aria-label="ลบลิสต์"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-trash"/></svg></button>
         </div>
@@ -246,7 +218,8 @@
     if (!selectedRoom) return; // ไม่พบห้อง: กลับไปหน้าเลือกห้อง ไม่เขียนข้อมูลใดๆ
     
     let currentPlaylistId = null;
-    let selectedDatesSet = new Set(); // เก็บรายการวันที่ที่เลือกจากปฏิทิน
+    let rhListId = '';   // 3.9: ลิสต์ที่กำลังมีห้องซ้อมเปิดอยู่ (ป้าย "กำลังซ้อม")
+    try { db.ref('rooms/' + selectedRoom + '/rehearsalNow').on('value', (sn) => { const v = sn.val(); const id = v && v.listId && Date.now() - (v.at || 0) < 864e5 ? v.listId : ''; if (id !== rhListId) { rhListId = id; if (document.getElementById('masterPlaylistList')) renderPlaylistsList(); } }); } catch (e) {}
     let editorSongsList = [];
     let isEditorDirty = false; // ตัวแปรเช็กว่ามีการแก้ไขใน Editor หรือยัง
 
@@ -311,164 +284,53 @@
       }
     });
 
+    // 3.9: ลิสต์โปรด → ที่จะถึง (ใกล้สุดก่อน) → ที่ผ่านมาแยกตามเดือน · แถวบอกจำนวนเพลง เซ็ต และความยาวโดยประมาณ
+    // ประกาศแบบ function: ตัวฟังข้อมูลอาจวาดรายการก่อนสคริปต์ส่วนนี้ทำงาน (ข้อมูลในเครื่องมาทันที)
+    function TH(k, i) { return { d: ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'], m: ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'], f: ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'] }[k][i]; }
+    function pad2(n) { return String(n).padStart(2, '0'); }
+    function todayStr() { const t = new Date(); return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); }
+    function dOf(s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; }
+    function plEsc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+    function plMeta(item) {
+      const songs = Object.values(item.songs || {}); if (!songs.length) return 'ยังไม่มีเพลง';
+      const sets = new Set(); let dur = 0;
+      songs.forEach((it) => {
+        sets.add(String((it && it.set) || 'Set 1'));
+        if (isMedley(it)) dur += medleyParts(it).reduce((t, pt) => t + (Number(pt.duration) || 0), 0);
+        else dur += Number(it.duration) || Number((allSongsData[it.songId] || {}).duration) || 0;
+      });
+      const m = Math.round(dur / 60), d = m >= 60 ? Math.floor(m / 60) + ':' + pad2(m % 60) + ' ชม.' : m + ' นาที';
+      return songs.length + ' เพลง · ' + sets.size + ' เซ็ต' + (dur > 0 ? ' · ~' + d : '');
+    }
+    function plRow(item, past) {
+      const d = dOf(item.date), fav = !!item.favorite;
+      return '<div class="pl-row' + (past ? ' past' : '') + '" onclick="window.openPlaylistDetailDrawer(\'' + item.id + '\')">' +
+        '<div class="pl-d">' + (d ? '<b>' + d.getDate() + '</b><small>' + TH('d', d.getDay()) + ' ' + TH('m', d.getMonth()) + '</small>' : '<small>ไม่ระบุ</small>') + '</div>' +
+        '<div class="pl-m"><b>' + plEsc(item.venue || 'ไม่ระบุสถานที่') + '</b><small>' + plEsc(plMeta(item)) + '</small></div>' +
+        (item.id === rhListId ? '<span class="pl-badge">กำลังซ้อม</span>' : '') +
+        '<button type="button" class="pl-star' + (fav ? ' on' : '') + '" aria-label="' + (fav ? 'เอาออกจากลิสต์โปรด' : 'เพิ่มในลิสต์โปรด') + '" onclick="event.stopPropagation(); window.toggleFavSetlist(\'' + item.id + '\', ' + fav + ')">' + (fav ? '★' : '☆') + '</button></div>';
+    }
     function renderPlaylistsList() {
       const container = document.getElementById('masterPlaylistList');
       if (!container) return;
-
-      let list = Object.keys(allPlaylistsData).map(id => ({
-        id: id,
-        ...allPlaylistsData[id]
-      }));
-
-      // กรองตามปฏิทิน (ถ้าเลือกไว้หลายวัน)
-      if (selectedDatesSet.size > 0) {
-        list = list.filter(item => selectedDatesSet.has(item.date));
-      }
-
-      list.sort((a, b) => {
-        const favA = a.favorite ? 1 : 0;
-        const favB = b.favorite ? 1 : 0;
-        if (favA !== favB) return favB - favA;
-        return new Date(b.date) - new Date(a.date);
-      });
-
-      if (list.length === 0) {
-        container.innerHTML = `
-          <div style="text-align:center;padding:40px 20px;background:var(--c-181a24);border-radius:12px;border:1px dashed var(--c-333333)">
-            <div style="font-size:32px;margin-bottom:8px"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-folder"/></svg></div>
-            <div style="color:var(--c-00f2d1);font-weight:bold">${selectedDatesSet.size > 0 ? 'ไม่พบลิสต์เพลงในวันที่เลือก' : 'ยังไม่มีแฟ้มลิสต์เพลง'}</div>
-            <div style="color:var(--c-aaaaaa);font-size:12px;margin-top:4px">กดปุ่ม + ด้านบนเพื่อเริ่มสร้างแฟ้มลิสต์เพลงแรกของคุณ</div>
-          </div>
-        `;
-        return;
-      }
-
-      let html = '';
-      list.forEach(item => {
-        const songsObj = item.songs || {};
-        const songKeys = getOrderedSongKeys(songsObj);
-        const songCount = songKeys.length;
-        const isFav = item.favorite || false;
-
-        let previewTitles = [];
-        for (let i = 0; i < Math.min(3, songCount); i++) {
-          const sId = songsObj[songKeys[i]].songId;
-          if (isMedley(songsObj[songKeys[i]])) { previewTitles.push(songsObj[songKeys[i]].name || 'เมดเลย์'); continue; }
-          if (allSongsData[sId] && allSongsData[sId].title) {
-            previewTitles.push(allSongsData[sId].title);
-          }
-        }
-        const previewStr = previewTitles.length > 0 ? previewTitles.join(', ') + (songCount > 3 ? '...' : '') : 'ยังไม่มีเพลงในลิสต์';
-
-        html += `
-          <div class="playlist-card ${isFav ? 'favorite' : ''}" onclick="window.openPlaylistDetailDrawer('${item.id}')">
-            <div style="display:flex;align-items:center;gap:10px;flex:1">
-              <button class="star-btn ${isFav ? 'active' : ''}" onclick="event.stopPropagation(); window.toggleFavSetlist('${item.id}', ${isFav})"><svg class="ic ic-solo" aria-hidden="true"><use href="#i-star"/></svg></button>
-              <div>
-                <div style="font-weight:bold;color:var(--c-ffffff);font-size:15px">${item.venue || 'ไม่ระบุสถานที่'} - <span style="color:var(--c-00f2d1)">${item.date || '-'}</span></div>
-                <div style="font-size:12px;color:var(--c-aaaaaa);margin-top:2px">${previewStr}</div>
-              </div>
-            </div>
-            <div style="font-size:12px;font-weight:bold;color:var(--c-00f2d1);background:var(--c-12131a);padding:4px 8px;border-radius:6px;border:1px solid var(--c-333333)">
-              ${songCount} เพลง
-            </div>
-          </div>
-        `;
-      });
-      container.innerHTML = html;
+      const list = Object.keys(allPlaylistsData).map((id) => Object.assign({ id: id }, allPlaylistsData[id]));
+      if (!list.length) { container.innerHTML = '<div class="pl-empty"><b>ยังไม่มีลิสต์เพลง</b><span>แตะ "+ สร้าง" เพื่อเริ่มลิสต์แรกของวง</span></div>'; return; }
+      const today = todayStr(), byDate = (a, b) => String(a.date || '').localeCompare(String(b.date || ''));
+      const favs = list.filter((x) => x.favorite).sort((a, b) => byDate(b, a));
+      const up = list.filter((x) => !x.favorite && x.date && x.date >= today).sort(byDate);
+      const past = list.filter((x) => !x.favorite && !(x.date && x.date >= today)).sort((a, b) => byDate(b, a) || ((b.createdAt || 0) - (a.createdAt || 0)));
+      let h = '';
+      const grp = (title, rows, isPast) => { if (rows.length) h += '<div class="pl-h">' + title + '</div><div class="pl-g">' + rows.map((x) => plRow(x, isPast)).join('') + '</div>'; };
+      grp('★ ลิสต์โปรด', favs, false);
+      grp('ที่จะถึง', up, false);
+      const months = new Map();
+      past.forEach((x) => { const d = dOf(x.date), k = d ? d.getFullYear() + '-' + pad2(d.getMonth() + 1) : 'none'; if (!months.has(k)) months.set(k, []); months.get(k).push(x); });
+      months.forEach((rows, k) => { const [y, mo] = k.split('-'); grp(k === 'none' ? 'ไม่ระบุวันที่' : TH('f', +mo - 1) + ' ' + (+y + 543), rows, true); });
+      container.innerHTML = h;
     }
 
     window.toggleFavSetlist = function(plId, currentFav) {
       db.ref(`rooms/${selectedRoom}/setlists/${plId}/favorite`).set(!currentFav);
-    };
-
-    // --- ระบบ Calendar Multi-Date Selector ---
-    function renderCalendarGrid() {
-      const titleEl = document.getElementById('calMonthYearTitle');
-      const gridEl = document.getElementById('calendarGrid');
-      if (!titleEl || !gridEl) return;
-
-      const monthNames = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-      titleEl.innerText = `${monthNames[currentCalMonth]} ${currentCalYear + 543}`;
-
-      // รวมวันที่ที่มีลิสต์เพลงอยู่
-      const existingDates = new Set();
-      Object.keys(allPlaylistsData).forEach(id => {
-        if (allPlaylistsData[id].date) existingDates.add(allPlaylistsData[id].date);
-      });
-
-      const firstDay = new Date(currentCalYear, currentCalMonth, 1).getDay();
-      const daysInMonth = new Date(currentCalYear, currentCalMonth + 1, 0).getDate();
-
-      let html = `
-        <div class="cal-day-label">อา</div><div class="cal-day-label">จ</div><div class="cal-day-label">อ</div>
-        <div class="cal-day-label">พ</div><div class="cal-day-label">พฤ</div><div class="cal-day-label">ศ</div><div class="cal-day-label">ส</div>
-      `;
-
-      for (let i = 0; i < firstDay; i++) {
-        html += `<div class="cal-cell empty"></div>`;
-      }
-
-      for (let day = 1; day <= daysInMonth; day++) {
-        const dStr = `${currentCalYear}-${String(currentCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        const hasData = existingDates.has(dStr);
-        const isSelected = selectedDatesSet.has(dStr);
-
-        html += `
-          <div class="cal-cell ${hasData ? 'has-data' : ''} ${isSelected ? 'selected' : ''}" onclick="window.toggleCalDateSelect('${dStr}')">
-            ${day}
-          </div>
-        `;
-      }
-      gridEl.innerHTML = html;
-    }
-
-    window.toggleCalDateSelect = function(dateStr) {
-      if (selectedDatesSet.has(dateStr)) {
-        selectedDatesSet.delete(dateStr);
-      } else {
-        selectedDatesSet.add(dateStr);
-      }
-      renderCalendarGrid();
-    };
-
-    document.getElementById('btnCalPrev').onclick = function() {
-      currentCalMonth--;
-      if (currentCalMonth < 0) { currentCalMonth = 11; currentCalYear--; }
-      renderCalendarGrid();
-    };
-
-    document.getElementById('btnCalNext').onclick = function() {
-      currentCalMonth++;
-      if (currentCalMonth > 11) { currentCalMonth = 0; currentCalYear++; }
-      renderCalendarGrid();
-    };
-
-    document.getElementById('btnClearCalSelections').onclick = function() {
-      selectedDatesSet.clear();
-      renderCalendarGrid();
-    };
-
-    document.getElementById('btnOpenCalendar').onclick = function() {
-      renderCalendarGrid();
-      document.getElementById('calendarModal').classList.remove('hidden');
-    };
-
-    window.closeCalendarModalAndFilter = function() {
-      document.getElementById('calendarModal').classList.add('hidden');
-      if (selectedDatesSet.size > 0) {
-        document.getElementById('selectedDateText').innerText = Array.from(selectedDatesSet).join(', ');
-        document.getElementById('filterDateNotice').classList.remove('hidden');
-      } else {
-        document.getElementById('filterDateNotice').classList.add('hidden');
-      }
-      renderPlaylistsList();
-    };
-
-    document.getElementById('btnClearDateFilter').onclick = function() {
-      selectedDatesSet.clear();
-      document.getElementById('filterDateNotice').classList.add('hidden');
-      renderPlaylistsList();
     };
 
     // --- Drawer ดูรายละเอียดลิสต์เพลง (Bottom Sheet) ---
@@ -764,6 +626,7 @@
       setTimeout(() => {
         document.getElementById('playlistEditorDrawer').classList.add('open');
       }, 10);
+      if (document.body.classList.contains('lsh-pc')) document.getElementById('btnOpenSongSelector').click();   // 3.5: โหมด PC = คลังเพลงซ้าย ลิสต์ขวา
     }
 
     window.handleEditorOverlayClick = function() {
@@ -775,6 +638,7 @@
     };
 
     function closePlaylistEditorDrawerDirect() {
+      if (document.body.classList.contains('lsh-pc') && !document.getElementById('songSelectorOverlay').classList.contains('hidden')) window.closeSongSelectorDrawer();
       document.getElementById('playlistEditorDrawer').classList.remove('open');
       setTimeout(() => {
         document.getElementById('playlistEditorOverlay').classList.add('hidden');
@@ -811,6 +675,21 @@
     }
     const GRIP = '<span class="sl-grip" aria-hidden="true"><svg viewBox="0 0 18 24"><circle cx="5" cy="6" r="1.8"/><circle cx="13" cy="6" r="1.8"/><circle cx="5" cy="12" r="1.8"/><circle cx="13" cy="12" r="1.8"/><circle cx="5" cy="18" r="1.8"/><circle cx="13" cy="18" r="1.8"/></svg></span>';
     const songBpm = (it) => { const m = allSongsData[it.songId] || {}, n = parseFloat(it.bpm || m.bpm); return n > 0 ? n : null; };
+    // 3.5: ความยาวแต่ละเซ็ต (ความยาวในลิสต์ → ในคลัง · เมดเลย์ = ผลรวมความยาวที่ตั้งไว้ของเพลงย่อย)
+    const mmss = (s) => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
+    function setSummary() {
+      const sets = new Map(); let miss = 0, tot = 0;
+      editorSongsList.forEach((it) => {
+        let d = 0;
+        if (isMedley(it)) d = medleyParts(it).reduce((t, pt) => t + (Number(pt.duration) || 0), 0);
+        else d = Number(it.duration) || Number((allSongsData[it.songId] || {}).duration) || 0;
+        if (!d) miss++;
+        const n = setNo(it); sets.set(n, (sets.get(n) || 0) + d); tot += d;
+      });
+      if (!editorSongsList.length) return '';
+      return '<div class="sl-sum">' + Array.from(sets.keys()).sort((a, b) => a - b).map((n) => '<span><i style="background:var(--set-' + n + ', var(--set-1))"></i>Set ' + n + ' · ' + mmss(sets.get(n)) + '</span>').join('') +
+        '<span class="tot">รวม ' + mmss(tot) + '</span>' + (miss ? '<span class="miss">ไม่รู้ความยาว ' + miss + ' เพลง</span>' : '') + '</div>';
+    }
     function renderEditorSongsList() {
       const container = document.getElementById('editorSongsContainer');
       if (!container) return;
@@ -835,7 +714,7 @@
           '<button type="button" class="sl-note" aria-label="โน้ต" onclick="window.openSetlistNoteModal(' + idx + ')"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg></button></div>';
         prev = it;
       });
-      container.innerHTML = html;
+      container.innerHTML = html + setSummary();
       if (!container.__sl && window.lshDnD) {
         container.__sl = window.lshDnD.make(container, { handle: '.sl-grip', draggable: '.mv', delay: 0, onEnd: function() {
           const rows0 = toRows(), order = Array.from(container.querySelectorAll('[data-r]')).map((el) => rows0[Number(el.dataset.r)]).filter(Boolean);
@@ -877,11 +756,43 @@
     };
 
     // --- Controls & Pop-ups ---
-    document.getElementById('btnOpenCreatePlaylist').onclick = function() {
+    let createFrom = '';   // '' = ลิสต์ว่าง · id = คัดลอกเพลงจากลิสต์นั้น
+    function paintCreateFrom() {
+      const src = createFrom && allPlaylistsData[createFrom];
+      document.querySelectorAll('#plStartFrom [data-from]').forEach((b) => { const on = (b.dataset.from === 'copy') === !!src; const em = b.querySelector('em.ck'); b.classList.toggle('on', on); if (em) em.style.visibility = on ? '' : 'hidden'; });
+      document.getElementById('plCopyName').textContent = src ? (src.venue || 'ไม่ระบุ') + ' ' + (src.date || '') : '';
+    }
+    window.plOpenCreate = function(copyId) {
       document.getElementById('inputPlaylistVenue').value = '';
-      document.getElementById('inputPlaylistDate').value = new Date().toISOString().split('T')[0];
+      document.getElementById('inputPlaylistDate').value = todayStr();
+      createFrom = copyId && allPlaylistsData[copyId] ? copyId : '';
+      if (createFrom) document.getElementById('inputPlaylistVenue').value = allPlaylistsData[createFrom].venue || '';
+      // ร้านล่าสุด 5 ร้าน (ไม่ซ้ำ)
+      const seen = new Set(), venues = Object.values(allPlaylistsData).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || ((b.createdAt || 0) - (a.createdAt || 0)))
+        .map((x) => String(x.venue || '').trim()).filter((v) => v && !seen.has(v) && seen.add(v)).slice(0, 5);
+      document.getElementById('plRecentVenues').innerHTML = venues.map((v) => '<button type="button" class="sk-tag" data-v="' + esc(v) + '">' + esc(v) + '</button>').join('');
+      document.getElementById('plCopyPick').classList.add('hidden');
+      paintCreateFrom();
       document.getElementById('createPlaylistModal').classList.remove('hidden');
     };
+    document.getElementById('btnOpenCreatePlaylist').onclick = function() { window.plOpenCreate(''); };
+    document.getElementById('plRecentVenues').onclick = (e) => { const b = e.target.closest('[data-v]'); if (b) document.getElementById('inputPlaylistVenue').value = b.dataset.v; };
+    document.getElementById('plStartFrom').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-from]'); if (!b) return;
+      if (b.dataset.from === 'blank') { createFrom = ''; document.getElementById('plCopyPick').classList.add('hidden'); paintCreateFrom(); return; }
+      const box = document.getElementById('plCopyPick');
+      const L = Object.keys(allPlaylistsData).map((id) => Object.assign({ id: id }, allPlaylistsData[id])).filter((x) => x.songs && Object.keys(x.songs).length)
+        .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      box.innerHTML = L.length ? '<div class="sk-lbl">เลือกลิสต์ที่จะคัดลอกเพลง</div><div class="sk-group">' + L.slice(0, 30).map((x) => '<button type="button" class="sk-row" data-copy="' + x.id + '"><span>' + esc(x.venue || 'ไม่ระบุ') + ' <small>' + esc(x.date || '') + '</small></span><em>' + Object.keys(x.songs).length + ' เพลง</em></button>').join('') + '</div>' : '<p class="u-empty">ยังไม่มีลิสต์ที่มีเพลง</p>';
+      box.classList.remove('hidden');
+    });
+    document.getElementById('plCopyPick').onclick = (e) => {
+      const b = e.target.closest('[data-copy]'); if (!b) return;
+      createFrom = b.dataset.copy; const v = document.getElementById('inputPlaylistVenue');
+      if (!v.value.trim()) v.value = (allPlaylistsData[createFrom] || {}).venue || '';
+      document.getElementById('plCopyPick').classList.add('hidden'); paintCreateFrom();
+    };
+    document.getElementById('btnDetailDup').onclick = function() { const id = currentPlaylistId; window.closePlaylistDetailDrawer(); setTimeout(() => window.plOpenCreate(id), 320); };
 
     window.closeCreateModal = function() {
       document.getElementById('createPlaylistModal').classList.add('hidden');
@@ -896,13 +807,16 @@
       }
 
       const newRef = db.ref(`rooms/${selectedRoom}/setlists`).push();
-      await newRef.set({
+      const src = createFrom && allPlaylistsData[createFrom], songs = {};
+      if (src && src.songs) Object.keys(src.songs).forEach((k) => { const it = Object.assign({}, src.songs[k]); delete it.sn; songs[k] = it; });   // คัดลอกเพลงและเซ็ต (ไม่เอาโน้ตแปะส่วนตัวจากห้องซ้อม)
+      newRef.set({
         venue: venue,
         date: date,
         favorite: false,
         createdAt: Date.now(),
-        songs: {}
-      });
+        songs: songs
+      }).catch((e) => lshToast('สร้างลิสต์ไม่สำเร็จ: ' + e.message, 'error'));
+      if (src) lshToast('คัดลอกเพลงจาก ' + (src.venue || 'ลิสต์เดิม') + ' แล้ว', 'ok');
 
       closeCreateModal();
       openPlaylistEditor(newRef.key);
@@ -1007,7 +921,14 @@
       }
       return items;
     }
-    function importSheet(mode) {   // mode: 'replace' (ลิสต์ที่เปิดอยู่) | 'new' (สร้างลิสต์ใหม่)
+    // 3.5: ลากไฟล์ข้อความ/CSV มาวางที่หน้าลิสต์เพลง = นำเข้าเป็นลิสต์ใหม่ (CSV: คอลัมน์ ชื่อเพลง, ศิลปิน, คีย์)
+    window.lshDropFile = async (f) => {
+      if (!/\.(txt|csv|tsv|md)$/i.test(f.name || '') && !/^text\//.test(f.type || '')) { lshToast('รองรับไฟล์ .txt หรือ .csv (Excel: บันทึกเป็น CSV ก่อน)', 'warn'); return; }
+      let t = ''; try { t = await f.text(); } catch (e) { lshToast('อ่านไฟล์ไม่ได้', 'error'); return; }
+      if (!/^\s*\d+[.)]/m.test(t)) t = lshFileRows(t).map((r, i) => (i + 1) + '. ' + r[0] + (r[1] ? ' — ' + r[1] : '') + (r[2] ? ' · ' + r[2] : '')).join('\n');
+      importSheet('new', t);
+    };
+    function importSheet(mode, text) {   // mode: 'replace' (ลิสต์ที่เปิดอยู่) | 'new' (สร้างลิสต์ใหม่) · text = ข้อความจากไฟล์ (ไม่บังคับ)
       const ov = document.createElement('div'); ov.className = 'pl-imp';
       ov.innerHTML = '<div class="pl-imp-box" onclick="event.stopPropagation()"><h3 class="pl-imp-h">นำเข้าลิสต์จากข้อความ</h3>' +
         '<p class="u-meta">วางข้อความรูปแบบเดียวกับปุ่มส่งออก เช่น<br>Overtime/พุธ 25 พ.ย.<br>1. เกิดมาแค่รักกัน — Big Ass · A<br>----- (ขึ้นเซ็ตใหม่)</p>' +
@@ -1015,6 +936,7 @@
         '<div class="modal-actions"><button type="button" class="btn-primary pl-imp-go">อ่านข้อความ</button><button type="button" class="btn-ghost pl-imp-x">ยกเลิก</button></div></div>';
       document.body.appendChild(ov);
       const $q = (c) => ov.querySelector(c), close = () => ov.remove(); let parsed = null;
+      if (text) $q('.pl-imp-t').value = text;
       ov.onclick = close; $q('.pl-imp-x').onclick = close;
       $q('.pl-imp-go').onclick = async () => {
         if (parsed) return commit();

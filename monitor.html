@@ -5,71 +5,165 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Live Stage Hub - Monitor</title>
   <link rel="stylesheet" href="style.css">
+  <style>
+    /* 3.1: มอนิเตอร์แบบจอเวที · ถัดไปใหญ่สุด · กำลังเล่นเป็นแถบบน · ไม่มีการ์ดซ้อน */
+    .mn { display: flex; flex-direction: column; gap: 12px; height: 100%; box-sizing: border-box; padding: 12px 16px 14px; background: var(--bg); color: var(--text); overflow: hidden; }
+    .mn-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--text-3); cursor: pointer; flex: none; }
+    .mn-now { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 220px; }
+    .mn-lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--live); font-weight: 600; font-size: 13px; white-space: nowrap; }
+    .mn-lbl i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); }
+    .mn-now.is-live .mn-lbl i { background: var(--live); animation: mnPulse 1.6s ease-in-out infinite; }
+    @keyframes mnPulse { 50% { opacity: .35; } }
+    #mPlayingTitle { font-size: 17px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    #mnElapsed, .mn-meta { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .mn-meta { display: flex; gap: 14px; margin-left: auto; }
+    #mnShow { color: var(--text); font-weight: 600; } #mnShow.over { color: var(--danger); }
+    .mn-prog { height: 3px; border-radius: 2px; background: var(--surface-3); flex: none; margin-top: -6px; }
+    .mn-prog i { display: block; height: 100%; width: 0; border-radius: 2px; background: var(--live); transition: width .4s var(--ease); }
+    .mn-tb { flex: none; border-radius: 12px; background: var(--next-soft); padding: 8px 12px; cursor: pointer; }
+    .mn-tbhead { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); min-height: 30px; }
+    .mn-tbhead .k { color: var(--next); font-weight: 700; letter-spacing: .5px; }
+    .mn-tbhead .sp { flex: 1; }
+    .mn-tbbody { position: relative; overflow: hidden; }
+    .mn-tbtxt { font-size: 19px; font-weight: 600; line-height: 1.3; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mn-tbtxt.tb-run { display: inline-block; overflow: visible; text-overflow: clip; animation: tbRun var(--tb-dur, 12s) linear infinite; }
+    .mn-tb.big { padding: 12px 14px; }
+    .mn-tb.big .mn-tbtxt { font-size: 28px; white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }   /* ยาวเกิน 3 บรรทัดดูเต็มได้ในประวัติ */
+    .mn-tb.idle .mn-tbtxt { color: var(--text-3); font-weight: 500; }
+    .mn-tb.flashing { animation: mnFlash .5s ease-in-out 4; }
+    @keyframes mnFlash { 50% { box-shadow: 0 0 0 3px var(--next); } }
+    .mn-main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+    .mn-next { flex: 1 0 auto; display: flex; flex-direction: column; cursor: pointer; border-radius: 14px; }
+    .mn-nlbl { display: flex; gap: 10px; align-items: baseline; font-size: 13px; font-weight: 700; letter-spacing: 1px; color: var(--nx, var(--text-3)); }
+    #mNextSet { color: var(--text-3); font-weight: 500; letter-spacing: 0; }
+    #mNextTitle { font-size: clamp(32px, 9vw, 58px); font-weight: 700; line-height: 1.12; margin-top: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    #mNextDetail { font-size: 18px; color: var(--text-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mn-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    .mn-tile { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; min-width: 0; }
+    .mn-tile small { display: block; font-size: 12px; color: var(--text-3); }
+    .mn-tile b { font-size: clamp(30px, 8vw, 46px); font-weight: 700; font-variant-numeric: tabular-nums; }
+    .mn-tile b.up { color: var(--ios-green); } .mn-tile b.dn { color: var(--ios-orange); }
+    .mn-tile em { font-style: normal; font-size: 14px; color: var(--text-3); margin-left: 6px; }
+    .mn-note { margin-top: 12px; font-size: 18px; color: var(--text-2); overflow-wrap: anywhere; }
+    .mn-note > span:first-child { color: var(--text-3); }
+    #mNextMed { display: none; }
+    .mn-next.is-medlist #mNextTitle, .mn-next.is-medlist #mNextDetail, .mn-next.is-medlist .mn-tiles, .mn-next.is-medlist .mn-note { display: none; }
+    .mn-next.is-medlist #mNextMed { display: block; flex: 1; min-height: 0; overflow-y: auto; margin-top: 8px; font-size: 22px; }
+    #mNextMed .mm-song { font-weight: 600; margin-top: 8px; } #mNextMed .mm-key { color: var(--text-3); font-weight: 500; }
+    #mNextMed .mm-secs { font-size: .7em; color: var(--text-3); margin-top: 2px; }
+    #nextSongCardBox.flash-cue-pink-active { animation: mnFlashN .5s ease-in-out 4; }
+    @keyframes mnFlashN { 50% { background: color-mix(in srgb, var(--nx, var(--next)) 16%, transparent); } }
+    .mn-follow { flex: 0 1 auto; min-height: 0; overflow: hidden; cursor: pointer; border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+    .mn-flbl { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: var(--text-3); margin-bottom: 2px; }
+    .mn-frow { position: relative; display: flex; align-items: baseline; gap: 10px; padding: 7px 0 7px 12px; border-bottom: 1px solid var(--line); }
+    .mn-frow::before { content: ''; position: absolute; left: 0; top: 9px; bottom: 9px; width: 3px; border-radius: 2px; background: var(--c, var(--line-strong)); }
+    .mn-frow .t { flex: 1; min-width: 0; font-size: 18px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mn-frow .kb { font-size: 15px; color: var(--text-3); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .mn-fbrk { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-3); padding: 6px 0; }
+    .mn-fbrk::before, .mn-fbrk::after { content: ''; flex: 1; height: 1px; background: var(--line-strong); }
+    .mn-fempty { color: var(--text-3); padding: 6px 0; }
+    .kar-line.prv { opacity: .45; }
+    /* 3.11: คาราโอเกะของนักร้อง (พื้นตามธีม) */
+    #karView .kx-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-height: 40px; }   /* จอแคบ: สถานะ/ปุ่มขึ้นบรรทัดสอง ชื่อเพลงไม่ถูกบีบ */
+    #karView .kx-x { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--surface-2); color: var(--text-2); font-size: 16px; cursor: pointer; }
+    #karView .kar-l { flex: 1 1 220px; min-width: 0; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+    #karView .kar-title { font-size: 16px; font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    #karView .kx-key { flex: none; font-size: 13px; color: var(--text-3); }
+    #karView .kar-sec { margin: 0; flex: none; }
+    #karView .kx-st { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: var(--text-3); white-space: nowrap; }
+    #karView .kx-st i { width: 7px; height: 7px; border-radius: 50%; background: var(--text-3); }
+    #karView .kx-st.pc i { background: var(--live); } #karView .kx-st.pause i { background: var(--next); }
+    #karView .kx-btn { flex: none; height: 30px; min-width: 34px; padding: 0 10px; border-radius: 8px; border: 0; background: var(--surface-2); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    #karView .kx-btn[aria-pressed="false"] { opacity: .55; }
+    #karView .kx-spd { flex: none; display: flex; align-items: center; gap: 4px; }
+    #karView .kx-spbox { display: flex; gap: 4px; } #karView .kx-spbox.hidden { display: none; }
+    #karView .kx-segl { display: flex; gap: 3px; padding: 0 2px; margin: -2px 0 4px; font-size: 10px; color: var(--text-3); }
+    #karView .kx-segl span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+    #karView .kx-segl span.cur { color: var(--text); font-weight: 700; }
+    #karView .kx-segl:empty { display: none; }
+    #karView .kar-line.cur .seg span { color: var(--text); }
+    #karView.kx-nochd .kar-line .seg b, #karView.kx-nochd .kx-ic { display: none; }
+    #karView .kx-inst { display: inline-block; font-size: .5em; font-weight: 600; color: var(--text-3); white-space: nowrap; }
+    #karView .kx-inst .kx-ic { color: var(--live); margin-left: .4em; }
+    #karView .kar-line.inst { text-align: center; }
+    #karView .kar-step { width: 44px; height: 44px; opacity: .7; }
+    #karView .kar-bot { height: auto; min-height: 50px; }
+    #karView .kar-tb { border: 0; border-radius: 12px; background: var(--next-soft); padding: 6px 12px; transition: flex-grow .3s; }
+    #karView .kar-tbc small { color: var(--text-3); }
+    #karView .kar-tbc div { color: var(--text); font-weight: 700; font-size: 16px; }
+    #karView .kar-tb.kx-big { flex: 2.4 1 0; }
+    #karView .kar-tb.kx-big .kar-tbc div { white-space: normal; font-size: clamp(18px, 3.2vw, 26px); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    #karView .kar-nx { border: 0; border-radius: 12px; background: var(--surface); padding: 6px 12px; }
+    #karView .kar-nx em { background: none; padding: 0; color: var(--next); }
+    #karView .kar-nx span { color: var(--live); }
+    @media (orientation: landscape) {
+      .mn-main { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; }
+      .mn-main { overflow: hidden; } .mn-next { min-height: 0; overflow: hidden; }
+      .mn-follow { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 16px; overflow: hidden; }
+      #mNextTitle { font-size: clamp(30px, 8vh, 56px); }
+      .mn-tile b { font-size: clamp(26px, 7vh, 44px); }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .mn { gap: 8px; padding: 8px 12px 10px; }
+      .mn-tb.big .mn-tbtxt { font-size: 24px; }
+      .mn-tiles { margin-top: 8px; } .mn-note { margin-top: 6px; font-size: 16px; }
+    }
+  </style>
 </head>
 <body>
 
-  <div class="monitor-container">
-    <!-- 1. ท็อคแบคล่าสุด -->
-    <div class="monitor-top-section" id="monitorTopBar" onclick="openTalkbackHistoryModal()">
-      <div class="monitor-top-header">
-        <div class="mon-tb-label"><i class="mon-dot-red"></i><span>ท็อคแบค</span><span id="tbSender" class="mon-sep">- 🎵</span><span id="tbTime" class="mon-sep">-:--</span></div>
-        <div class="mon-tb-ctl">
-          <svg class="mon-spk" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
-          <button type="button" id="tbSoundQuick" class="snd-switch" role="switch" aria-checked="false" aria-label="เปิดเสียงท็อคแบค" onclick="event.stopPropagation();toggleTbSound()"><span></span></button>
-          <button type="button" id="tbSoundBtn" class="tb-sound-btn" aria-label="ตั้งค่าระดับเสียงและความเร็ว" onclick="openTbSoundPanel(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
-        </div>
+  <div class="mn" id="mnRoot">
+    <!-- แถบบน: กำลังเล่น · ตำแหน่งในโชว์ · ตัวนับเวลาโชว์ (แตะ = คิวทั้งหมด · แตะชื่อเพลง = คาราโอเกะ) -->
+    <div class="mn-top" onclick="openFullQueueModal()">
+      <div class="mn-now" id="mnNow"><span class="mn-lbl"><i></i>กำลังเล่น</span><span id="mPlayingTitle">-</span><span id="mnElapsed"></span></div>
+      <div class="mn-meta"><span id="mnPos"></span><span id="mnShow" hidden></span></div>
+    </div>
+    <div class="mn-prog" aria-hidden="true"><i id="mnProgBar"></i></div>
+
+    <!-- ท็อคแบค: ข้อความใหม่ตัวใหญ่ 15 วิ แล้วย่อลง (ไม่ซ่อน) · แตะ = ประวัติ -->
+    <div class="mn-tb idle" id="monitorTopBar" onclick="openTalkbackHistoryModal()">
+      <div class="mn-tbhead">
+        <span class="k">ท็อคแบค</span><span id="tbSender"></span><span id="tbTime"></span><span class="sp"></span>
+        <button type="button" id="tbSoundQuick" class="snd-switch" role="switch" aria-checked="false" aria-label="เปิดเสียงท็อคแบค" onclick="event.stopPropagation();toggleTbSound()"><span></span></button>
+        <button type="button" id="tbSoundBtn" class="tb-sound-btn" aria-label="ตั้งค่าระดับเสียงและความเร็ว" onclick="openTbSoundPanel(event)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
       </div>
-      <div class="monitor-talkback-body">
-        <div id="monitorTalkbackText" class="monitor-talkback-text">สแตนบายรอคำสั่ง...</div>
-      </div>
+      <div class="mn-tbbody"><div id="monitorTalkbackText" class="mn-tbtxt">สแตนบายรอคำสั่ง...</div></div>
     </div>
 
-    <!-- 2. กำลังเล่น / ถัดไป / ตามด้วย -->
-    <div class="monitor-songs-section" onclick="openFullQueueModal()">
-      <div class="song-box-current">
-        <i class="mon-dot-green mon-eq" aria-hidden="true"><u></u><u></u><u></u><u></u></i>
-        <span class="box-label">กำลังเล่น</span>
-        <div id="mPlayingTitle" class="box-title-playing">-</div>
-      </div>
-
-      <div class="song-box-next" id="nextSongCardBox">
-        <div class="mon-next-head"><span class="mon-badge">ถัดไป</span><span id="mNextSet" class="mon-set"></span></div>
-        <div id="mNextTitle" class="box-title-next">-</div>
-        <div id="mNextDetail" class="box-detail-next">-</div>
-        <div class="mon-tiles" id="mNextTiles">
-          <div class="mon-tile"><div>KEY</div><b id="mNextKey">-</b></div>
-          <div class="mon-tile"><div>BPM</div><b id="mNextBpm">-</b></div>
+    <div class="mn-main">
+      <!-- ถัดไป (ใหญ่สุด) -->
+      <div class="mn-next" id="nextSongCardBox" onclick="openFullQueueModal()">
+        <div class="mn-nlbl"><span class="mn-badge">ถัดไป</span><span id="mNextSet"></span></div>
+        <div id="mNextTitle">-</div>
+        <div id="mNextDetail"></div>
+        <div class="mn-tiles" id="mNextTiles">
+          <div class="mn-tile"><small>คีย์</small><b id="mNextKey">-</b><em id="mNextKeyFrom"></em></div>
+          <div class="mn-tile"><small>BPM</small><b id="mNextBpm">-</b></div>
         </div>
-        <div class="mon-note" id="mNextNoteRow"><span>โน้ต</span> <span id="mNextNote"></span></div>
-        <div id="mNextMed" class="mon-medlist" onclick="event.stopPropagation()"></div>
+        <div class="mn-note" id="mNextNoteRow"><span>โน้ต:</span> <span id="mNextNote"></span></div>
+        <div id="mNextMed" onclick="event.stopPropagation()"></div>
       </div>
-
-      <div class="song-box-standby" id="standbyBox">
-        <div class="mon-sb-head"><span id="mStandbyLabel">ตามด้วย</span><span id="mStandbyKb" class="mon-kb"></span></div>
-        <div id="mStandbyTitle" class="box-title-standby">-</div>
-        <div id="mStandbyArtist" class="mon-sb-artist"></div>
+      <!-- ตามด้วย 3 เพลง -->
+      <div class="mn-follow" id="standbyBox" onclick="openFullQueueModal()">
+        <div class="mn-flbl" id="mStandbyLabel">ตามด้วย</div>
+        <div id="mnFollowList"></div>
       </div>
-    </div>
-
-    <!-- 3. ความคืบหน้าโชว์ (แถบบางชิดล่าง แตะเพื่อเปิดคิวเต็ม) -->
-    <div class="monitor-progress-bar-container" onclick="openFullQueueModal()">
-      <div class="progress-caption" style="display:flex;justify-content:space-between;font-size:9px;color:var(--c-888888)">
-        <span>สถานะความคืบหน้าโชว์</span>
-        <span id="progressText">Set 1 (0/0)</span>
-      </div>
-      <div class="progress-segments" id="progressSegmentsContainer"></div>
     </div>
   </div>
 
   <!-- หน้าคาราโอเกะ (แนวนอน แตะการ์ดกำลังเล่น) -->
   <div id="karView" class="kar hidden" role="dialog" aria-label="คาราโอเกะ">
-    <div class="kar-top">
-      <div class="kar-l"><div id="karTitle" class="kar-title"></div><div id="karSec" class="kar-sec"></div></div>
-      <button type="button" id="karExit" class="kar-exit" aria-label="ออกจากหน้าคาราโอเกะ"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-      <div class="kar-spd"><span>ความเร็ว</span><button type="button" id="karSpM" aria-label="ช้าลง">−</button><b id="karSpV">x1.0</b><button type="button" id="karSpP" aria-label="เร็วขึ้น">+</button></div>
+    <div class="kar-top kx-top">
+      <button type="button" id="karExit" class="kx-x" aria-label="ออกจากหน้าคาราโอเกะ">✕</button>
+      <div class="kar-l"><span id="karTitle" class="kar-title"></span><span id="karKey" class="kx-key"></span> <span id="karSec" class="kar-sec"></span></div>
+      <span id="karSt" class="kx-st"><i></i><span>เลื่อนอัตโนมัติ</span></span>
+      <button type="button" id="karChd" class="kx-btn" aria-pressed="true">คอร์ด ✓</button>
+      <div class="kx-spd"><span id="karSpBox" class="kx-spbox hidden"><button type="button" id="karSpM" class="kx-btn" aria-label="ช้าลง">−</button><button type="button" id="karSpP" class="kx-btn" aria-label="เร็วขึ้น">+</button></span><button type="button" id="karSpBtn" class="kx-btn" aria-label="ความเร็วเลื่อนเนื้อ"><b id="karSpV">x1.0</b></button></div>
     </div>
     <div id="karSegs" class="kar-segs hidden" aria-label="ท่อนของเพลง"></div>
+    <div id="karSegL" class="kx-segl"></div>
     <div id="karMain" class="kar-main">
+      <div id="karPrv" class="kar-line nxt prv" style="display:none"></div>
       <div id="karCur" class="kar-line cur"></div>
       <div id="karNxt" class="kar-line nxt"></div>
       <div id="karN2" class="kar-line nxt nxt2" style="display:none"></div>
@@ -80,7 +174,7 @@
       <div id="karPause" class="kar-pause hidden">⏸ หยุดชั่วคราว · แตะเพื่อเล่นต่อ</div>
     </div>
     <div class="kar-bot" id="karBot">
-      <div class="kar-tb"><i></i><div class="kar-tbc"><small id="karTbMeta">ท็อคแบค</small><div id="karTbText">สแตนบายรอคำสั่ง...</div></div></div>
+      <div class="kar-tb"><div class="kar-tbc"><small id="karTbMeta">ท็อคแบค</small><div id="karTbText">สแตนบายรอคำสั่ง...</div></div></div>
       <div id="karNx" class="kar-nx"><em id="karNxSet">ถัดไป</em><b id="karNxTitle">-</b><span id="karNxKey"></span></div>
     </div>
   </div>
@@ -194,7 +288,7 @@
         const groups = [
           ['mPlayingTitle'],
           ['mNextTitle', 'mNextDetail'],
-          ['mStandbyTitle']
+          ['mnFollowList']
         ];
         groups.forEach((ids, g) => {
           ids.forEach(id => {
@@ -216,162 +310,120 @@
         return 'var(--set-' + (String(x.set || 'Set 1').replace(/\D/g, '') || '1') + ', var(--set-1))';
       }
 
-      // แนวนอน: ชื่อเพลง/ศิลปินบรรทัดเดียว ถ้าแสดงไม่หมดให้วิ่งจากขวามาซ้าย (แสดงหมดแล้วอยู่นิ่ง) — แนวตั้งคงเดิม (ขึ้นบรรทัดใหม่)
-      const MQ_LAND = '(orientation: landscape) and (max-height: 640px)';
-      function fitMarquee(el, maxLines) {
-        if (!el) return;
-        const text = el.dataset.full !== undefined ? el.dataset.full : el.textContent;
-        el.textContent = text;
-        el.classList.remove('mq-host', 'mq-wrap');
-        if (!window.matchMedia(MQ_LAND).matches || !text) return;
-        if (maxLines > 1) {
-          // ชื่อเพลง: ตัวใหญ่พอดี ขึ้นบรรทัดใหม่ได้ไม่เกิน maxLines บรรทัด · ยาวกว่านั้นจริงๆ ค่อยเป็นตัววิ่งบรรทัดเดียว
-          el.classList.add('mq-wrap');
-          const lh = parseFloat(getComputedStyle(el).lineHeight) || (el.clientHeight / maxLines);
-          const cs = getComputedStyle(el), pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
-          if (el.scrollHeight - pad <= lh * maxLines + 2) return;
-          el.classList.remove('mq-wrap');
-        }
-        el.classList.add('mq-host');
-        if (el.scrollWidth > el.clientWidth + 1) {
-          const sp = document.createElement('span');
-          sp.className = 'mq';
-          sp.textContent = text;
-          el.textContent = '';
-          el.appendChild(sp);
-          el.style.setProperty('--mq-dur', Math.max(6, (el.clientWidth + sp.scrollWidth) / 110) + 's');
-        }
-      }
-      function refitNextMarquee() { fitMarquee(document.getElementById('mNextTitle'), 2); fitMarquee(document.getElementById('mNextDetail'), 1); }
-      if (!window.__mqBound) { window.__mqBound = true; window.addEventListener('resize', () => { if (document.getElementById('mNextTitle')) refitNextMarquee(); }); }
 
       function processQueueData(queueData) {
         window.lshReady && window.lshReady();
         currentQueue = queueData;
         if (!document.getElementById('mPlayingTitle')) return; // ออกจากหน้ามอนิเตอร์แล้ว (ตัวฟังยังค้างอยู่) — ไม่ต้องวาด
+        const $m = (id) => document.getElementById(id);
+        const playing = queueData.find(i => i.status === 'playing');
+        const next = queueData.find(i => i.status === 'next');
 
-        let playing = queueData.find(i => i.status === 'playing');
-        let next = queueData.find(i => i.status === 'next');
-        let standby = queueData.find(i => i.status === 'standby');
-
-        let currentNextId = next ? (next.id || next.title) : null;
+        const currentNextId = next ? (next.id || next.title) : null;
         if (currentNextId !== lastNextSongId) {
-          if (lastNextSongId !== null) {
-            triggerNextSongFlashAlert();
-          }
+          if (lastNextSongId !== null) triggerNextSongFlashAlert();
           lastNextSongId = currentNextId;
         }
-
-        // เมดเลย์ (รายการในคิวที่มี parts): ถัดไป = ชื่อเมดเลย์+ชื่อเพลง / กำลังเล่น = กล่องใหญ่แสดงรายการเพลง-คีย์-ท่อน, เพลงถัดไปจริงย้ายลงกล่องตามด้วย
         const isMed = (x) => !!x && Array.isArray(x.parts) && x.parts.length > 0;
         const medPlay = isMed(playing);
         {
           const mid = medPlay ? String(playing.id) : null;
-          if (lastMedPlayId !== undefined && mid && mid !== lastMedPlayId) triggerNextSongFlashAlert();   // กะพริบกล่องใหญ่ 1 ครั้งตอนเมดเลย์เริ่มเล่น
+          if (lastMedPlayId !== undefined && mid && mid !== lastMedPlayId) triggerNextSongFlashAlert();   // กะพริบตอนเมดเลย์เริ่มเล่น
           lastMedPlayId = mid;
         }
         {
           const bid = playing && playing.type === 'break' ? String(playing.id) : null;
-          if (lastBrkPlayId !== undefined && bid && bid !== lastBrkPlayId) triggerNextSongFlashAlert();   // กะพริบ 1 ครั้งตอนเริ่มพักคุย
+          if (lastBrkPlayId !== undefined && bid && bid !== lastBrkPlayId) triggerNextSongFlashAlert();   // กะพริบตอนเริ่มพักคุย
           lastBrkPlayId = bid;
         }
-        const mPlayingTitle = document.getElementById('mPlayingTitle');
         const isSpecial = (x) => !!x && (x.type === 'dummy_start' || x.type === 'dummy_end');
-        const isBrk = (x) => !!x && x.type === 'break';   // พักคุย: ใช้สีของเซ็ต ไม่แสดงศิลปิน/คีย์/BPM
+        const isBrk = (x) => !!x && x.type === 'break';
+        const isSong = (x) => !!x && !isSpecial(x) && !isBrk(x);
         const plainTitle = (x) => isBrk(x) ? 'พักคุย' : isSpecial(x) ? lshPlain(x.title) : (x.title || '');
-        const setLabel = (x) => (!x || isSpecial(x) || isBrk(x)) ? '' : String(x.set || 'Set 1').toUpperCase();
         const setNum = (x) => String((x && x.set) || 'Set 1').replace(/\D/g, '') || '1';
-        if (playing) {
-          mPlayingTitle.className = 'box-title-playing';
-          mPlayingTitle.innerText = plainTitle(playing);
-          const pb = document.querySelector('.song-box-current');
-          if (pb) pb.style.setProperty('--bar', isSpecial(playing) ? 'var(--line-strong)' : 'var(--set-' + setNum(playing) + ', var(--set-1))');
-        } else {
-          mPlayingTitle.className = 'box-title-playing';
-          mPlayingTitle.innerText = '-';
-        }
+        const okv = (v) => (v != null && String(v).trim() && String(v).trim() !== '-') ? String(v).trim() : '';
+        const setTxt = (x) => !isSong(x) ? '' : x.type === 'inserted-request' ? 'รีเควส' : x.type === 'inserted-custom' ? 'เพลงแทรก' : (x.set || 'Set 1');
+        const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-        const nextBox = document.getElementById('nextSongCardBox');
-        if (nextBox) nextBox.style.setProperty('--nx', !next || isSpecial(next) ? 'var(--line-strong)' : nxColor(next));
-        const mNextTitle = document.getElementById('mNextTitle');
-        const nextSetEl = document.getElementById('mNextSet');
-        const tilesEl = document.getElementById('mNextTiles');
-        const noteRow = document.getElementById('mNextNoteRow');
-        const medBox = document.getElementById('mNextMed'), nbadge = nextBox && nextBox.querySelector('.mon-badge');
-        if (nextBox) nextBox.classList.toggle('is-medlist', medPlay);
-        if (nbadge) nbadge.textContent = medPlay ? 'เมดเลย์' : 'ถัดไป';
+        // แถบบน: กำลังเล่น + ตำแหน่งในโชว์
+        $m('mPlayingTitle').textContent = playing ? plainTitle(playing) : '-';
+        $m('mnNow').classList.toggle('is-live', isSong(playing));
+        const songs = queueData.filter(x => x.status !== 'removed' && isSong(x));
+        const pi = playing ? songs.indexOf(playing) : -1, pos = pi >= 0 ? pi + 1 : songs.filter(x => x.status === 'played').length;
+        const ref0 = isSong(playing) ? playing : (isSong(next) ? next : null);
+        $m('mnPos').textContent = songs.length ? (ref0 && /^Set \d+$/.test(ref0.set || 'Set 1') ? (ref0.set || 'Set 1') + ' · ' : '') + 'เพลง ' + pos + '/' + songs.length : '';
+        const bar = $m('mnProgBar'); bar.style.width = songs.length ? (pos / songs.length * 100).toFixed(1) + '%' : '0';
+        bar.style.background = ref0 ? 'var(--set-' + setNum(ref0) + ', var(--live))' : '';
+
+        // ถัดไป (ระหว่างเล่นเมดเลย์: แสดงรายการเพลงในเมดเลย์แทน)
+        const nb = $m('nextSongCardBox'), shown = medPlay ? playing : next;
+        nb.classList.toggle('is-medlist', medPlay);
+        nb.querySelector('.mn-badge').textContent = medPlay ? 'กำลังเล่นเมดเลย์' : 'ถัดไป';
+        nb.style.setProperty('--nx', isSong(shown) ? nxColor(shown) : 'var(--text-3)');
+        $m('mNextSet').textContent = setTxt(shown);
         if (medPlay) {
-          const tbEl = document.getElementById('monitorTalkbackText');
-          const fsz = tbEl ? getComputedStyle(tbEl).fontSize : '';
-          const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-          const sig = JSON.stringify([playing.id, playing.parts, fsz]);
-          if (medBox.dataset.sig !== sig) {
-            const keepTop = medBox.scrollTop;
-            medBox.dataset.sig = sig;
-            medBox.style.fontSize = fsz || '';
-            medBox.innerHTML = playing.parts.map((pt, k) => '<div class="mm-song"><span class="mm-no">' + (k + 1) + '.</span> <b>' + esc2(pt.title) + '</b> <span class="mm-key">– ' + esc2(pt.key || '-') + '</span></div><div class="mm-secs">' + esc2((pt.secs || []).map(x => x.n).join(' › ')) + '</div>').join('');
-            medBox.scrollTop = keepTop;
+          const mb = $m('mNextMed'), sig = JSON.stringify([playing.id, playing.parts]);
+          if (mb.dataset.sig !== sig) {
+            const keep = mb.scrollTop; mb.dataset.sig = sig;
+            mb.innerHTML = playing.parts.map((pt, k) => '<div class="mm-song">' + (k + 1) + '. ' + esc2(pt.title) + ' <span class="mm-key">– ' + esc2(pt.key || '-') + '</span></div><div class="mm-secs">' + esc2((pt.secs || []).map(x => x.n).join(' › ')) + '</div>').join('');
+            mb.scrollTop = keep;
           }
-          if (nextSetEl) nextSetEl.textContent = setLabel(playing);
-          nextBox.style.setProperty('--nx', nxColor(playing));
-        } else if (medBox) { medBox.dataset.sig = ''; }
-        if (medPlay) {
-          // ไม่แตะ mNextTitle/mNextDetail (ซ่อนด้วย CSS) ปล่อยค่าเดิมไว้
-        } else if (next) {
-          mNextTitle.className = 'box-title-next';
-          mNextTitle.textContent = plainTitle(next);
-          const special = isSpecial(next) || isMed(next) || isBrk(next);
-          document.getElementById('mNextDetail').innerText = (isSpecial(next) || isBrk(next)) ? '' : (isMed(next) ? next.parts.map(pt => pt.title).join(' · ') : (next.artist || ''));
-          if (nextSetEl) nextSetEl.textContent = setLabel(next);
-          if (tilesEl) tilesEl.style.display = special ? 'none' : '';
-          const dash = (v) => (v && String(v).trim() && String(v).trim() !== '-') ? String(v).trim() : '-';
-          document.getElementById('mNextKey').textContent = dash(next.key);
-          document.getElementById('mNextBpm').textContent = dash(next.bpm);
-          const hasNote = !isMed(next) && next.note && next.note.trim() !== '' && next.note.trim() !== '-';
-          document.getElementById('mNextNote').textContent = hasNote ? next.note.trim() : '';
-          if (noteRow) noteRow.style.visibility = hasNote ? 'visible' : 'hidden';
         } else {
-          mNextTitle.className = 'box-title-next';
-          mNextTitle.innerText = 'ไม่มีเพลงแสดง';
-          document.getElementById('mNextDetail').innerText = '';
-          if (nextSetEl) nextSetEl.textContent = '';
-          if (tilesEl) tilesEl.style.display = 'none';
-          if (noteRow) noteRow.style.visibility = 'hidden';
-        }
-        {
-          const nt = document.getElementById('mNextTitle'), nd = document.getElementById('mNextDetail');
-          nt.dataset.full = nt.textContent; nd.dataset.full = nd.textContent;
-          refitNextMarquee();
+          $m('mNextMed').dataset.sig = '';
+          const tiles = $m('mNextTiles'), noteRow = $m('mNextNoteRow');
+          if (next) {
+            $m('mNextTitle').textContent = plainTitle(next);
+            $m('mNextDetail').textContent = isSong(next) ? (isMed(next) ? next.parts.map(pt => pt.title).join(' · ') : okv(next.artist)) : '';
+            const plain = isSong(next) && !isMed(next);
+            tiles.style.display = plain ? '' : 'none';
+            if (plain) {
+              const pSong = isSong(playing) && !isMed(playing) ? playing : null;
+              const nk = okv(next.key), pk = pSong ? okv(pSong.key) : '';
+              $m('mNextKey').textContent = nk || '-';
+              $m('mNextKeyFrom').textContent = nk && pk && nk !== pk ? 'จาก ' + pk : '';
+              // สี BPM เหมือนการ์ดหน้า Live: เทียบเพลงที่กำลังเล่นในเซ็ตเดียวกัน · ต่างเกิน 10 = เขียว ↑ / ส้ม ↓
+              const b = parseFloat(next.bpm), pb = pSong && setNum(pSong) === setNum(next) ? parseFloat(pSong.bpm) : NaN;
+              const d = b > 0 && pb > 0 ? (b - pb > 10 ? 'up' : pb - b > 10 ? 'dn' : '') : '';
+              const be = $m('mNextBpm'); be.className = d; be.textContent = b > 0 ? b + (d === 'up' ? ' ↑' : d === 'dn' ? ' ↓' : '') : '-';
+            }
+            const note = plain ? okv(next.note) : '';
+            $m('mNextNote').textContent = note; noteRow.style.display = note ? '' : 'none';
+          } else {
+            $m('mNextTitle').textContent = 'ไม่มีเพลงถัดไป'; $m('mNextDetail').textContent = '';
+            tiles.style.display = 'none'; noteRow.style.display = 'none';
+          }
         }
 
-        const mStandbyTitle = document.getElementById('mStandbyTitle');
-        const sbBox = document.getElementById('standbyBox');
-        const sbItem = medPlay ? next : standby;   // ระหว่างเมดเลย์เล่น: เพลงถัดไปจริงมาอยู่ในกล่องตามด้วย
-        if (sbItem) {
-          mStandbyTitle.className = 'box-title-standby';
-          mStandbyTitle.innerText = plainTitle(sbItem);
-          document.getElementById('mStandbyArtist').innerText = (isSpecial(sbItem) || isBrk(sbItem) || isMed(sbItem)) ? (isMed(sbItem) ? sbItem.parts.map(pt => pt.title).join(' · ') : '') : (sbItem.artist || '');
-          document.getElementById('mStandbyLabel').textContent = (isSpecial(sbItem) || isBrk(sbItem)) ? (medPlay ? 'ถัดไป' : 'ตามด้วย') : (medPlay ? 'ถัดไป · ' : 'ตามด้วย · ') + setLabel(sbItem);
-          const k = (sbItem.key && sbItem.key !== '-') ? sbItem.key : '', b = (sbItem.bpm && sbItem.bpm !== '-') ? sbItem.bpm : '';
-          document.getElementById('mStandbyKb').textContent = (isSpecial(sbItem) || isBrk(sbItem)) ? '' : [k, b].filter(Boolean).join(' · ');
-          if (sbBox) sbBox.style.setProperty('--sb', isSpecial(sbItem) ? 'var(--line-strong)' : 'var(--set-' + setNum(sbItem) + ', var(--set-1))');
-        } else {
-          mStandbyTitle.className = 'box-title-standby';
-          mStandbyTitle.innerText = '-';
-          document.getElementById('mStandbyArtist').innerText = '';
-          document.getElementById('mStandbyLabel').textContent = 'ตามด้วย';
-          document.getElementById('mStandbyKb').textContent = '';
-          if (sbBox) sbBox.style.setProperty('--sb', 'var(--line-strong)');
+        // ตามด้วย 3 เพลง (เส้นพักคุยคั่นตรงที่ขึ้นเซ็ตใหม่)
+        $m('mStandbyLabel').textContent = medPlay ? 'ถัดไป' : 'ตามด้วย';
+        const from = shown ? queueData.indexOf(shown) : -1;
+        let h = '', n = 0, brk = false;
+        if (from >= 0) for (const x of queueData.slice(from + 1)) {
+          if (n >= 3) break;
+          if (x.status === 'removed' || x.status === 'played' || x.status === 'playing' || isSpecial(x)) continue;
+          if (isBrk(x)) { brk = true; continue; }
+          const kb = isMed(x) ? 'เมดเลย์' : [okv(x.key), okv(x.bpm)].filter(Boolean).join(' · ');
+          h += (brk ? '<div class="mn-fbrk">พักคุย</div>' : '') + '<div class="mn-frow" style="--c:' + nxColor(x) + '"><span class="t">' + (brk && /^Set \d+$/.test(x.set || '') ? esc2(x.set) + ' · ' : '') + esc2(plainTitle(x)) + '</span><span class="kb">' + esc2(kb) + '</span></div>';
+          brk = false; n++;
         }
+        $m('mnFollowList').innerHTML = h || '<div class="mn-fempty">—</div>';
 
         slideSongBoxes(queueData);
-        renderProgressBar(queueData);
-        {
-          const pbx = document.querySelector('.song-box-current');
-          if (pbx) pbx.classList.toggle('is-live', !!playing && !isSpecial(playing)); // เปิดแอนิเมชันเฉพาะตอนมีเพลงเล่นจริง
-          if (typeof karSync === 'function') karSync(playing);
-        }
+        tickMon();
+        if (typeof karSync === 'function') karSync(playing);
       }
+      // เวลาเพลงที่เล่นไป (เมื่อเปิดเลื่อนเพลงอัตโนมัติ) + ตัวนับเวลาโชว์ (ตัวเดียวกับชิปที่หัวแอป) · อัปเดตทุกวินาที
+      function tickMon() {
+        const sh = document.getElementById('mnShow'), el = document.getElementById('mnElapsed');
+        if (!sh || !el) { clearInterval(window.__mnTick); return; }
+        const T = window.lshShowTimer, st = T ? T.state() : {}, i = T ? T.info() : null;
+        if (i && st.enabled && !i.idle) { sh.hidden = false; sh.classList.toggle('over', !!i.over); sh.textContent = (i.ended ? 'จบโชว์ ' : i.over ? 'เกินเวลา ' : 'โชว์เหลือ ') + i.hms.replace(/^-/, ''); }
+        else sh.hidden = true;
+        const a = window.lshAutoAdv && window.lshAutoAdv.info ? window.lshAutoAdv.info() : null;
+        const f = (x) => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0');
+        el.textContent = a && a.counting && a.totalSec ? f(a.elapsedSec) + ' / ' + f(a.totalSec) : '';
+      }
+      clearInterval(window.__mnTick); window.__mnTick = setInterval(tickMon, 1000);
 
       function initMonitorTalkbackListener() {
         if (typeof db !== 'undefined' && db && db.ref) {
@@ -379,11 +431,11 @@
           if (window.__monTbRef && window.__monTbCb) { try { window.__monTbRef.off('value', window.__monTbCb); } catch (e) {} }
           window.__tbSeenKeys = window.__tbSeenKeys || new Set();
           let first = true;
-          const ref = db.ref(`rooms/${selectedRoom}/talkbacks`).limitToLast(4);
+          const ref = db.ref(`rooms/${selectedRoom}/talkbacks`).limitToLast(12);   // 3.2: เผื่อข้อความที่ส่งถึงคนอื่น แล้วเหลือ 4 ข้อความล่าสุดของเรา
           const cb = (snapshot) => {
             if (!document.getElementById('monitorTalkbackText')) return; // ออกจากหน้ามอนิเตอร์แล้ว
             const val = snapshot.val() || {};
-            const keys = Object.keys(val);
+            const keys = Object.keys(val).filter(k => !window.lshTbFor || window.lshTbFor(val[k])).slice(-4);
             let list = keys.map(k => val[k]).reverse();
 
             // ข้อความใหม่จริง = key ที่ยังไม่เคยเห็น (โหลดครั้งแรกถือว่าเห็นหมดแล้ว ไม่อ่านย้อนหลัง)
@@ -400,7 +452,9 @@
               setTalkbackText(latest.message || '');
 
               // กระพริบ/เลื่อนเข้า 1 ครั้ง และเข้าคิวเสียงพูดทีละข้อความตามลำดับที่ส่งมา
+              { const tb = document.getElementById('monitorTopBar'); if (tb) tb.classList.remove('idle'); }
               if (newKeys.length > 0) {
+                tbBig();
                 triggerTalkbackFlashAlert();
                 slideInTalkback();
                 newKeys.forEach(k => announceTalkback((val[k] && val[k].message) || ''));
@@ -420,12 +474,19 @@
         el.textContent = text;
         fitTalkbackText();
       }
+      // 3.1: ข้อความใหม่ตัวใหญ่ 15 วิ แล้วย่อเหลือบรรทัดเดียว (ยังเห็นตลอด ยาวเกินก็วิ่ง)
+      function tbBig() {
+        const b = document.getElementById('monitorTopBar'); if (!b) return;
+        b.classList.add('big'); fitTalkbackText();
+        clearTimeout(window.__mnTbT); window.__mnTbT = setTimeout(() => { const x = document.getElementById('monitorTopBar'); if (x) { x.classList.remove('big'); fitTalkbackText(); } }, 15000);
+      }
       function fitTalkbackText() {
         const el = document.getElementById('monitorTalkbackText');
         const box = el && el.parentElement;
         if (!el || !box) return;
         el.classList.remove('tb-run');
         el.style.removeProperty('--tb-start'); el.style.removeProperty('--tb-end'); el.style.removeProperty('--tb-dur');
+        if (box.closest('.big')) return;   // ตัวใหญ่ขึ้นบรรทัดใหม่ได้ ไม่ต้องวิ่ง
         requestAnimationFrame(() => {
           const w = el.scrollWidth, bw = box.clientWidth;
           if (bw > 0 && w > bw) {
@@ -558,35 +619,6 @@
         }
       }
 
-      function renderProgressBar(queueData) {
-        const container = document.getElementById('progressSegmentsContainer');
-        if (!container) return;
-
-        let realSongs = queueData.filter(i => i.type !== 'dummy_start' && i.type !== 'dummy_end' && i.type !== 'break' && i.status !== 'removed');
-        if (realSongs.length === 0) {
-          container.innerHTML = '';
-          return;
-        }
-
-        let totalSongsCount = realSongs.length;
-
-        let html = '';
-        let prevNormalSet = null;
-        realSongs.forEach((song, idxSeg) => {
-          let widthPercent = (1 / totalSongsCount) * 100;
-          let setName = song.set || 'Set 1';
-          let setNum = setName.replace('Set ', '').trim();
-          let colorClass = `seg-set-${setNum}`;
-          let isNewSet = (idxSeg > 0 && /^Set \d+$/.test(setName) && prevNormalSet !== null && prevNormalSet !== setName) ? ' set-start' : '';
-          if (/^Set \d+$/.test(setName)) prevNormalSet = setName;
-          let isPlayedClass = (song.status === 'played') ? 'played' : (song.status === 'playing' ? 'now' : '');
-
-          html += `<div class="progress-seg-item ${colorClass} ${isPlayedClass}${isNewSet}" style="width: ${widthPercent}%;" title="${setName}: ${song.title}"></div>`;
-        });
-
-        container.innerHTML = html;
-      }
-
       function renderTalkbackHistory(list) {
         const container = document.getElementById('talkbackHistoryList');
         if (!container) return;
@@ -679,7 +711,7 @@
       const kClamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
       function karPos(now) { return kar.N ? (kar.paused ? kClamp(kar.p0, 0, kar.N - 1) : kClamp(kar.p0 + (now - kar.t0) / 1000 * kar.speed * kar.N / kar.dur, 0, kar.N - 1)) : 0; }
-      function karMsg(t) { karWheelExit(); kar.rowsFor = null; kar.lines = []; kar.N = 0; kar.doc = null; kar.shown = -1; kar.secs = null; kar.secsFor = null; $k('karSegs').classList.add('hidden'); $k('karCur').innerHTML = ''; $k('karNxt').innerHTML = ''; $k('karN2').innerHTML = ''; $k('karN3').innerHTML = ''; $k('karSec').textContent = ''; $k('karMsg').textContent = t || ''; }
+      function karMsg(t) { karWheelExit(); kar.rowsFor = null; kar.lines = []; kar.N = 0; kar.doc = null; kar.shown = -1; kar.secs = null; kar.secsFor = null; $k('karSegs').classList.add('hidden'); $k('karSegL').innerHTML = ''; $k('karCur').innerHTML = ''; $k('karNxt').innerHTML = ''; $k('karN2').innerHTML = ''; $k('karN3').innerHTML = ''; $k('karPrv').innerHTML = ''; $k('karPrv').style.display = 'none'; $k('karSec').textContent = ''; $k('karMsg').textContent = t || ''; }
       function karSegs(line) { return line.segs.map(g => '<span class="seg' + (g.bar ? ' bar' : '') + '"><b>' + (g.c ? kEsc(g.c) : '&nbsp;') + '</b><span>' + kEsc(g.t || ' ') + '</span></span>').join(''); }
       // ย่อตัวอักษรให้พอดีหนึ่งบรรทัด (ย่อได้ถึง 60%) ถ้ายังไม่พอค่อยขึ้นบรรทัดใหม่
       // ขนาดตัวอักษรเนื้อเพลงตั้งต้น: แนวนอนอิงความสูงจอ แนวตั้งอิงความกว้างจอ
@@ -724,6 +756,7 @@
         const box = $k('karSegs');
         box.innerHTML = secs.map((s, k) => '<div class="ks ' + s.cls + '" data-k="' + k + '" style="flex:' + (s.end - s.start) + ' 1 0"><i></i></div>').join('');
         box.classList.toggle('hidden', secs.length < 2);
+        $k('karSegL').innerHTML = secs.length < 2 ? '' : secs.map((s, k) => '<span data-k="' + k + '" style="flex:' + (s.end - s.start) + ' 1 0">' + kEsc(s.name || '') + '</span>').join('');
         return secs;
       }
       function karSecPaint(idx) {
@@ -732,6 +765,7 @@
         for (let k = 0; k < secs.length && k < kids.length; k++) {
           const el = kids[k], s = secs[k];
           el.classList.toggle('done', k < cur); el.classList.toggle('cur', k === cur);
+          const lb = $k('karSegL').children[k]; if (lb) lb.classList.toggle('cur', k === cur);
           el.firstChild.style.width = k < cur ? '100%' : k === cur ? Math.round((idx - s.start + 1) / (s.end - s.start) * 100) + '%' : '0%';
         }
       }
@@ -745,20 +779,25 @@
         if (!kar.N) return;
         kar.shown = idx;
         karSecBuild();
-        const port = window.innerWidth <= window.innerHeight, kf = karBase();
-        const cnt = port ? 4 : 2, scale = port ? [1, 0.62, 0.54, 0.54] : [1, 0.56];   // แนวตั้งโชว์ 4 บรรทัด แนวนอน 2 บรรทัด
-        const els = [$k('karCur'), $k('karNxt'), $k('karN2'), $k('karN3')];
+        const port = window.innerWidth <= window.innerHeight, kf = Math.round(karBase() * (port ? 1 : 0.78));
+        // 3.3: บรรทัดก่อนหน้า + ที่กำลังร้อง + อีก 2 บรรทัด ทุกแนวจอ (เพลงเนื้อสั้น/ยาว เตรียมตัวได้เท่ากัน)
+        const els = [$k('karPrv'), $k('karCur'), $k('karNxt'), $k('karN2')], off = [-1, 0, 1, 2], scale = [0.5, 1, 0.62, 0.54];
+        $k('karN3').style.display = 'none';
         let prevSec = kar.secOf[idx];
         els.forEach((el, k) => {
-          const li = k < cnt ? kar.lines[idx + k] : null;
-          if (k >= 2) el.style.display = li ? '' : 'none';
+          const j = idx + off[k], li = j >= 0 ? kar.lines[j] : null;
+          if (k !== 1) el.style.display = li ? '' : 'none';
           if (!li) { el.innerHTML = ''; el.classList.remove('inst'); return; }
-          const si = kar.secOf[idx + k], sl = kar.secs[si].label;
-          const tag = (k > 0 && port && si !== prevSec && sl) ? '<span class="kar-tag">' + kEsc(sl) + '</span>' : '';
-          prevSec = si;
+          const si = kar.secOf[j], sl = kar.secs[si].label;
+          const tag = (k >= 2 && port && si !== prevSec && sl) ? '<span class="kar-tag">' + kEsc(sl) + '</span>' : '';
+          if (k >= 1) prevSec = si;
           el.classList.toggle('inst', !!li.inst);
           el.classList.toggle('kdiv', !!li.div);
           if (li.div) { el.classList.remove('wrap'); el.innerHTML = '<span class="kar-mdiv">' + kEsc(li.div) + '</span>'; el.style.fontSize = Math.round(kf * scale[k] * 0.6) + 'px'; }   // แถบคั่นเพลงย่อยในเมดเลย์
+          else if (li.inst || !(li.segs || []).some((g) => String(g.t || '').trim())) {   // 3.11: บรรทัดดนตรีล้วน
+            el.classList.add('inst'); el.classList.remove('wrap'); el.style.fontSize = Math.round(kf * scale[k]) + 'px';
+            el.innerHTML = tag + '<span class="kx-inst">♪ ' + kEsc(sl || li.sec || 'ดนตรี') + '<span class="kx-ic">· ' + kEsc((li.segs || []).map((g) => g.c).filter((c) => c && c !== '|').join(' ')) + '</span></span>';
+          }
           else { el.innerHTML = tag + karSegs(li); karFit(el, Math.round(kf * scale[k])); }
           if (anim) { el.classList.remove('kar-in'); void el.offsetWidth; el.classList.add('kar-in'); }
         });
@@ -769,12 +808,14 @@
         const sn = String((item && item.set) || 'Set 1').replace(/\D/g, '') || '1';
         $k('karView').style.setProperty('--set', 'var(--set-' + sn + ', var(--set-1))');
         $k('karTitle').textContent = (item && item.title) || '';
+        const kk = item && item.key && item.key !== '-' && !(Array.isArray(item.parts) && item.parts.length) ? item.key : '';
+        $k('karKey').textContent = kk ? '· คีย์ ' + kk : '';
       }
       function karApply(a) {
         kar.lines = window.lshChords._x.flatLines(kar.doc.rec.s, a.n, a.flat); kar.N = kar.lines.length;
       }
       async function karLoad(item) {
-        const tok = ++kar.tok; kar.qid = String(item.id); kar.key = item.key || ''; kar.paused = false; $k('karPause').classList.add('hidden');
+        const tok = ++kar.tok; kar.qid = String(item.id); kar.partsSig = JSON.stringify(item.parts || ''); kar.key = item.key || ''; kar.paused = false; $k('karPause').classList.add('hidden');
         karSetup(item); karMsg('');
         const X = window.lshChords && window.lshChords._x;
         const med = Array.isArray(item.parts) && item.parts.length > 0;   // เมดเลย์: ต่อคอร์ดเพลงย่อยเป็นสายเดียว มีแถบคั่นเพลง
@@ -785,7 +826,7 @@
           kar.doc = d; karApply(d.at(item.key));
           if (!kar.N) { karMsg(NO_CHORD_TXT); return; }
           kar.dur = d.duration || (window.lshAutoAdv && window.lshAutoAdv.durationOf ? window.lshAutoAdv.durationOf(item) : 240) || 240;
-          kar.p0 = 0; kar.t0 = Date.now(); $k('karMsg').textContent = ''; karRender(0, true);
+          kar.p0 = kar.keepPos != null ? Math.min(kar.keepPos, kar.N - 1) : 0; kar.keepPos = null; kar.t0 = Date.now(); $k('karMsg').textContent = ''; karRender(Math.floor(kar.p0), true);
         } catch (e) {
           if (tok !== kar.tok || !kar.on) return;
           karMsg(e && e.message === 'notfound' ? NO_CHORD_TXT : 'โหลดคอร์ดไม่ได้ (ตรวจสอบอินเทอร์เน็ต)');
@@ -815,16 +856,10 @@
       function karAttn(kind) {
         const bar = $k('karBot'); if (!bar) return;
         clearTimeout(bar._attnTimer);
-        if (kind === 'talk') {
-          // ท็อคแบคใหม่ในโหมดคาราโอเกะ: ขยาย+กระพริบค้าง 1 นาที หรือจนกว่าจะแตะที่ช่องท็อคแบค (หน้ามอนิเตอร์ปกติคงแบบเดิม)
-          const tbEl = bar.querySelector('.kar-tb');
-          const parts = () => bar.querySelectorAll(':scope > .kar-tb, :scope > .kar-nx');
-          const flip = (fn) => { if (window.lshFlip) window.lshFlip(parts(), fn); else fn(); };
-          const clear = () => { clearTimeout(bar._attnTimer); if (!bar.dataset.hold) return; flip(() => { delete bar.dataset.attn; delete bar.dataset.hold; }); };
-          if (tbEl && !tbEl._attnTap) { tbEl._attnTap = true; tbEl.addEventListener('click', () => { if (bar.dataset.hold) clear(); }); }
-          if (bar.dataset.hold) { if (tbEl && tbEl.animate) tbEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.02)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); }
-          else flip(() => { bar.dataset.attn = 'talk'; bar.dataset.hold = '1'; });
-          bar._attnTimer = setTimeout(clear, 60000);
+        if (kind === 'talk') {   // 3.11: ข้อความใหม่ใหญ่ 15 วิ แล้วย่อ (ยังเห็นตลอด) เหมือนหน้า Monitor
+          const tbEl = bar.querySelector('.kar-tb'); if (!tbEl) return;
+          tbEl.classList.add('kx-big'); clearTimeout(bar._bigT); bar._bigT = setTimeout(() => tbEl.classList.remove('kx-big'), 15000);
+          if (tbEl.animate) tbEl.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.03)' }, { transform: 'scale(1)' }], { duration: 400, easing: 'ease-out' });
           return;
         }
         delete bar.dataset.attn; void bar.offsetWidth; bar.dataset.attn = kind;
@@ -839,6 +874,14 @@
         if (!$k('karView')) { clearInterval(kar.timer); kar.timer = 0; return; }
         if (!kar.on) return;
         karBar();
+        const LY = window.lshLyr, cu = LY && LY.st.cue;
+        { const pc = !!(LY && LY.controlled() && cu && String(cu.qid) === kar.qid), st = pc ? 'pc' : kar.paused ? 'pause' : '', el = $k('karSt');
+          if (el && el.dataset.s !== st) { el.dataset.s = st; el.className = 'kx-st ' + st; el.lastChild.textContent = pc ? 'เลื่อนตาม PC' : kar.paused ? 'พักอยู่' : 'เลื่อนอัตโนมัติ'; } }
+        if (kar.N && !kar.hold && !kar.drag && LY && LY.controlled() && cu && String(cu.qid) === kar.qid) {   // 3.3: PC คุมจอเนื้อร้องอยู่ = เลื่อนตาม
+          const i = kClamp(cu.line >= 0 ? cu.line : 0, 0, kar.N - 1); kar.p0 = i; kar.t0 = Date.now();
+          if (i !== kar.shown) karRender(i, true);
+          return;
+        }
         if (kar.N && !kar.hold && !kar.drag) { const i = Math.floor(karPos(Date.now()) + 1e-6); if (i !== kar.shown) karRender(i, true); }
       }
       function karOpen(item) {
@@ -857,7 +900,7 @@
       function karSync(playing) {
         if (!kar.on || !$k('karView')) return;
         if (!kReal(playing)) { kar.tok++; kar.qid = null; karSetup(null); karMsg(playing && playing.type === 'break' ? 'พักคุย' : 'ยังไม่มีเพลงที่กำลังเล่น'); return; }
-        if (String(playing.id) !== kar.qid) { karLoad(playing); return; }
+        if (String(playing.id) !== kar.qid || JSON.stringify(playing.parts || '') !== kar.partsSig) { kar.keepPos = String(playing.id) === kar.qid && kar.N ? karPos(Date.now()) : null; karLoad(playing); return; }   // 3.4: ต่อท้ายเมดเลย์สด = โหลดใหม่ เลื่อนต่อจากบรรทัดเดิม
         karSetup(playing);
         if ((playing.key || '') !== kar.key && kar.doc) {
           kar.key = playing.key || ''; const pos = karPos(Date.now()); karApply(kar.doc.at(playing.key));
@@ -926,7 +969,7 @@
         const m = $k('karMain'); if (m) m.classList.remove('kar-wheel');
       }
       (function bindKaraoke() {
-        const pc = document.querySelector('.song-box-current'), main = $k('karMain');
+        const pc = document.getElementById('mnNow'), main = $k('karMain');
         if (!pc || !main) return;
         pc.addEventListener('click', (e) => {
           const p = currentQueue.find(i => i.status === 'playing');
@@ -943,6 +986,10 @@
           if (best >= 0) karGo(kar.secs[best].start);
         });
         $k('karSpM').onclick = () => karSpeed(-0.25); $k('karSpP').onclick = () => karSpeed(0.25);
+        $k('karSpBtn').onclick = () => $k('karSpBox').classList.toggle('hidden');   // 3.11: แตะ x1.0 = โผล่ − / +
+        const chdPaint = () => { const on = localStorage.getItem('lsh_kar_chd') !== '0'; $k('karView').classList.toggle('kx-nochd', !on); $k('karChd').setAttribute('aria-pressed', on); $k('karChd').textContent = on ? 'คอร์ด ✓' : 'คอร์ด'; };
+        $k('karChd').onclick = () => { try { localStorage.setItem('lsh_kar_chd', localStorage.getItem('lsh_kar_chd') === '0' ? '1' : '0'); } catch (e) {} chdPaint(); if (kar.N && kar.shown >= 0) karRender(kar.shown, false); };
+        chdPaint();
         // แตะสั้นๆ = พอส/เล่นต่อ | ลากนิ้วขึ้น/ลง = วงล้อ 5 บรรทัด (เลื่อนต่อเนื่อง มีแรงเฉื่อย) แล้วกลับมาเลื่อนต่อจากบรรทัดที่เลือก
         main.addEventListener('pointerdown', (e) => {
           if (!kar.N) return;

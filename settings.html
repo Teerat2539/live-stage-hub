@@ -5,14 +5,32 @@
 
 <div class="settings-page">
   <!-- เมนูตั้งค่า (แตะแล้วเข้าหน้าย่อย; ผู้ดูแลระบบไม่เห็นเมนูนี้) -->
-  <div class="settings-tabs set-menu">
-    <button class="settings-tab-btn" onclick="switchSettingsTab('profile')"><span class="sm-t">โปรไฟล์</span><span class="sm-d">ข้อมูลผู้ใช้ รหัส PIN สำรอง/กู้คืนข้อมูล</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" onclick="switchSettingsTab('talkback')"><span class="sm-t">คำสั่งด่วน</span><span class="sm-d">ปุ่มท็อคแบคส่วนตัว 6 ปุ่ม</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" onclick="switchSettingsTab('search')"><span class="sm-t">ค้นหา</span><span class="sm-d">คำค้น คำต่อท้าย และการคัดลอก</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" onclick="switchSettingsTab('display')"><span class="sm-t">การแสดงผล</span><span class="sm-d">กลางวัน/กลางคืน และฟอนต์</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" onclick="lshTour.openHelp()"><span class="sm-t">วิธีใช้</span><span class="sm-d">ทัวร์แนะนำการใช้งานแต่ละหน้า</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" id="setInstallApp" onclick="openInstallApp()"><span class="sm-t">ติดตั้งแอปลงหน้าจอ</span><span class="sm-d">เปิดแอปจากหน้าจอโฮมได้เหมือนแอปทั่วไป</span><svg class="ic sm-c" aria-hidden="true"><use href="#i-chev-down"/></svg></button>
-    <button class="settings-tab-btn" onclick="switchSettingsTab('advanced')"><span class="sm-t">ขั้นสูง</span></button>
+  <div class="settings-tabs set-menu sx">
+    <button type="button" class="sx-prof" onclick="switchSettingsTab('profile')"><span class="sx-av" id="sxAv">🎵</span><span class="sx-pt"><b id="sxNick">-</b><small id="sxSub"></small></span><i>›</i></button>
+    <div class="sx-h">การแสดงผล</div>
+    <div class="sx-g">
+      <div class="sx-r"><span>โหมดสี</span><div class="sx-seg" id="sxTheme" role="radiogroup" aria-label="โหมดสี"><button type="button" data-t="light">สว่าง</button><button type="button" data-t="dark">มืด</button><button type="button" data-t="system">ตามเครื่อง</button></div></div>
+      <button type="button" class="sx-r" onclick="switchSettingsTab('display')"><span>ธีมสีและฟอนต์</span><em id="sxThemeV"></em><i>›</i></button>
+      <div class="sx-r"><span>โหมด PC <small>จอกว้าง: Live 3 ช่อง</small></span><div class="sx-seg" id="pcmSeg" role="radiogroup" aria-label="โหมด PC"><button type="button" data-v="auto">อัตโนมัติ</button><button type="button" data-v="on">เปิด</button><button type="button" data-v="off">ปิด</button></div></div>
+    </div>
+    <div class="sx-h">ท็อคแบค <small>ใช้กับเครื่องนี้เท่านั้น</small></div>
+    <div class="sx-g">
+      <div class="sx-r"><span>เสียงปี๊บเมื่อมีข้อความใหม่</span><label class="switch"><input type="checkbox" id="tbnSound" onchange="localStorage.setItem(window.lshTbNotify.soundKey, this.checked ? '1' : '0')"><span class="slider"></span></label></div>
+      <div class="sx-r"><span>อ่านข้อความออกเสียง</span><label class="switch"><input type="checkbox" id="tbnVoice" onchange="(function(on){let c={};try{c=JSON.parse(localStorage.getItem('lsh_tb_sound'))||{};}catch(e){}c.on=on;localStorage.setItem('lsh_tb_sound',JSON.stringify(c));})(this.checked)"><span class="slider"></span></label></div>
+      <button type="button" class="sx-r" onclick="switchSettingsTab('talkback')"><span>ปุ่มคำสั่งด่วน (6 ปุ่ม)</span><i>›</i></button>
+    </div>
+    <div class="sx-h">ค้นหาและคัดลอก</div>
+    <div class="sx-g">
+      <button type="button" class="sx-r" onclick="switchSettingsTab('search')"><span>คำค้นในเว็บและการคัดลอก</span><i>›</i></button>
+    </div>
+    <div class="sx-g">
+      <button type="button" class="sx-r" onclick="lshTour.openHelp()"><span>วิธีใช้</span><i>›</i></button>
+      <button type="button" class="sx-r" id="setInstallApp" onclick="openInstallApp()"><span>ติดตั้งแอปลงหน้าจอ</span><i>›</i></button>
+      <button type="button" class="sx-r" onclick="openPinModal()"><span>เปลี่ยนรหัส PIN</span><i>›</i></button>
+      <button type="button" class="sx-r" onclick="switchSettingsTab('backup')"><span>สำรอง / กู้คืนข้อมูลวง</span><i>›</i></button>
+    </div>
+    <button type="button" class="sx-out" onclick="openLogoutConfirm()">ออกจากระบบ</button>
+    <div class="sx-ver">Live Stage Hub เวอร์ชัน <span id="sxVer"></span></div>
   </div>
 
   <!-- แถบหัวหน้าย่อย: ย้อนกลับ (ซ้าย) · ชื่อ · บันทึก (ขวา) -->
@@ -24,47 +42,23 @@
 
   <!-- ================= TAB 1: USER PROFILE ================= -->
   <div id="tab-profile" class="settings-content hidden">
-    <div class="settings-card">
-      <h3>ตั้งค่าโปรไฟล์ผู้ใช้งาน</h3>
-      <div class="form-group">
-        <label>Username (ล็อกไว้)</label>
-        <input type="text" id="profUsername" disabled style="background:var(--c-181920);color:var(--c-666666)">
-      </div>
-      <div class="form-group">
-        <label>Nickname</label>
-        <input type="text" id="profNickname">
-      </div>
-      <div class="form-group">
-        <label>Role</label>
-        <input type="text" id="profRole">
-      </div>
-      <div class="form-group">
-        <label>Emoji</label>
-        <input type="text" id="profEmoji" maxlength="2">
-      </div>
-
-      <button id="btnSaveProfile" class="btn-save-settings"><svg class="ic" aria-hidden="true"><use href="#i-save"/></svg> บันทึกการเปลี่ยนแปลงโปรไฟล์</button>
+    <div class="sk-group">
+      <label class="sk-field"><small>Username (เปลี่ยนไม่ได้)</small><input type="text" id="profUsername" disabled></label>
+      <label class="sk-field"><small>ชื่อเล่น (ใช้ในท็อคแบค และให้คนอื่นเลือกส่งถึงคุณ)</small><input type="text" id="profNickname" autocomplete="off"></label>
+      <label class="sk-field"><small>หน้าที่ในวง</small><input type="text" id="profRole" autocomplete="off" placeholder="เช่น มือกีตาร์"></label>
+      <label class="sk-field"><small>อีโมจิ</small><input type="text" id="profEmoji" maxlength="2" autocomplete="off"></label>
     </div>
+    <button id="btnSaveProfile" class="btn-save-settings sx-hidebtn">บันทึก</button>
+  </div>
 
-    <div class="settings-card">
-      <h3>ความปลอดภัยรหัส PIN</h3>
-      <button onclick="openPinModal()" style="width:100%;padding:10px;background:var(--c-222430);border:1px solid var(--c-00f2d1);color:var(--c-00f2d1);border-radius:6px;font-weight:bold;cursor:pointer">
-        <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg> เปลี่ยนรหัส PIN
-      </button>
+  <!-- 3.8: สำรอง / กู้คืนข้อมูลวง (เฉพาะวงที่อยู่ตอนนี้) -->
+  <div id="tab-backup" class="settings-content hidden">
+    <p class="sx-note">สำรองข้อมูลของวงที่คุณอยู่ตอนนี้ (ลิสต์เพลง คิว ห้องซ้อม ประวัติโชว์ ฯลฯ) เป็นไฟล์ไว้ในเครื่อง · กู้คืนจะทับข้อมูลของวงนี้วงเดียว วงอื่นไม่เปลี่ยน · คลังเพลงกลางไม่อยู่ในไฟล์นี้</p>
+    <div class="sk-group">
+      <button type="button" class="sk-row" id="btnExportJson"><span>สำรองข้อมูลวง (ดาวน์โหลดไฟล์)</span><i>›</i></button>
+      <button type="button" class="sk-row" onclick="document.getElementById('importFileObj').click()"><span class="sx-danger">กู้คืนจากไฟล์ (ทับข้อมูลวงนี้)</span><i>›</i></button>
     </div>
-    <div class="settings-card" style="text-align:center;padding:25px">
-      <h3 style="text-align:left">สำรองและกู้คืนข้อมูลห้อง</h3>
-      <p style="font-size:13px;color:var(--c-aaaaaa);margin-bottom:20px">สำรองเฉพาะข้อมูลเซ็ตลิสต์และคลังเพลงประจำห้องปัจจุบัน</p>
-      
-      <button id="btnExportJson" style="width:100%;padding:12px;background:var(--c-222430);border:1px solid var(--c-00f2d1);color:var(--c-00f2d1);border-radius:8px;font-weight:bold;cursor:pointer;margin-bottom:10px">
-        <svg class="ic" aria-hidden="true"><use href="#i-upload"/></svg> Export JSON (สำรองข้อมูล)
-      </button>
-
-      <button onclick="document.getElementById('importFileObj').click()" style="width:100%;padding:12px;background:var(--c-222430);border:1px solid var(--c-f59e0b);color:var(--c-f59e0b);border-radius:8px;font-weight:bold;cursor:pointer">
-        <svg class="ic" aria-hidden="true"><use href="#i-download"/></svg> Import JSON (กู้คืนข้อมูล)
-      </button>
-      <input type="file" id="importFileObj" accept=".json" class="hidden" onchange="importJsonData(event)">
-    </div>
+    <input type="file" id="importFileObj" accept=".json" class="hidden" onchange="importJsonData(event)">
   </div>
 
   <!-- ================= TAB 2: TALKBACK QUICK COMMANDS ================= -->
@@ -116,18 +110,6 @@
 
   <!-- ================= TAB: การแสดงผล (ฟอนต์ — เก็บในเครื่องนี้เท่านั้น; โหมดสีอยู่ที่เมนูแฮมเบอร์เกอร์) ================= -->
   <div id="tab-display" class="settings-content hidden">
-    <div class="settings-card">
-      <h3>แจ้งเตือนท็อคแบค</h3>
-      <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
-        <div style="flex:1"><div style="font-weight:700;font-size:15px">เสียงปี๊บเมื่อมีท็อคแบคใหม่</div><div style="font-size:12px;color:var(--c-aaaaaa);margin-top:2px">ป้ายแจ้งเตือนยังเด้งตามปกติ · ใช้กับเครื่องนี้เท่านั้น</div></div>
-        <label class="switch"><input type="checkbox" id="tbnSound" onchange="localStorage.setItem(window.lshTbNotify.soundKey, this.checked ? '1' : '0')"><span class="slider"></span></label>
-      </div>
-      <div style="display:flex;align-items:center;gap:12px;margin-top:14px">
-        <div style="flex:1"><div style="font-weight:700;font-size:15px">อ่านข้อความท็อคแบคออกเสียง</div><div style="font-size:12px;color:var(--c-aaaaaa);margin-top:2px">อ่านข้อความใหม่เป็นเสียงภาษาไทย · ใช้กับเครื่องนี้เท่านั้น</div></div>
-        <label class="switch"><input type="checkbox" id="tbnVoice" onchange="(function(on){let c={};try{c=JSON.parse(localStorage.getItem('lsh_tb_sound'))||{};}catch(e){}c.on=on;localStorage.setItem('lsh_tb_sound',JSON.stringify(c));})(this.checked)"><span class="slider"></span></label>
-      </div>
-      <script>(function() { const c = document.getElementById('tbnSound'); if (c && window.lshTbNotify) c.checked = localStorage.getItem(window.lshTbNotify.soundKey) !== '0'; const v = document.getElementById('tbnVoice'); if (v) { try { v.checked = !!(JSON.parse(localStorage.getItem('lsh_tb_sound')) || {}).on; } catch (e) {} } })();</script>
-    </div>
     <div class="settings-card">
       <h3>ธีมสี</h3>
       <p class="dsp-note">เปลี่ยนสีทั้งแอพ ใช้ได้ทั้งโหมดกลางวันและกลางคืน · ใช้กับเครื่องนี้เท่านั้น สีแดง/ส้ม/เทา และสีแฟลชเตือนจะคงเดิมทุกธีม</p>
@@ -200,6 +182,17 @@
           <button onclick="openAddRoomModal()" class="adm2-add">+ เพิ่มวง</button>
         </div>
         <div id="adminBandListContainer" class="adm2-list"></div>
+      </div>
+
+      <!-- 3.8: สำรอง / กู้คืนข้อมูลทุกวง (แอดมิน) -->
+      <div class="chimp-card">
+        <div class="chimp-title">สำรอง / กู้คืนข้อมูลทุกวง</div>
+        <div class="chimp-sub">ไฟล์รวมข้อมูลทุกวงและคลังเพลงกลาง · กู้คืน = ทับข้อมูลทุกวงและคลังเพลงตามไฟล์ (สมาชิกกู้คืนได้เฉพาะวงของตัวเองจากหน้าตั้งค่า)</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="adm2-add" id="btnAdmExportAll">สำรองทุกวง</button>
+          <button type="button" class="chimp-cancel" onclick="document.getElementById('admImportAll').click()">กู้คืนทุกวงจากไฟล์</button>
+        </div>
+        <input type="file" id="admImportAll" accept=".json,application/json" class="hidden">
       </div>
 
       <!-- 3. นำเข้าข้อมูลเพลง (ความยาว/BPM/ปี/แนวเพลง/รหัสคอร์ด) จากไฟล์ chord_import.json -->
@@ -343,11 +336,25 @@
     if (!isAdmin && !selectedRoom) return;
 
     // แท็บ "ขั้นสูง" เป็นของผู้ดูแลระบบเท่านั้น (สมาชิกทั่วไปไม่เห็น) / ผู้ดูแลระบบเห็นเฉพาะแท็บนี้
-    document.querySelectorAll('.settings-tab-btn').forEach(btn => {
-      const isAdv = /'advanced'/.test(btn.getAttribute('onclick') || '');
-      btn.classList.toggle('hidden', isAdmin ? !isAdv : isAdv);
-    });
     document.querySelector('.settings-tabs').classList.toggle('hidden', isAdmin);
+    // 3.8: หน้าแรกของตั้งค่า — หัวโปรไฟล์ · โหมดสี · โหมด PC · สวิตช์ท็อคแบค · เลขเวอร์ชัน
+    (function sxInit() {
+      const $s = (id) => document.getElementById(id);
+      const paint = () => {
+        $s('sxAv').textContent = session.emoji || '🎵'; $s('sxNick').textContent = session.nickname || session.username || '-';
+        $s('sxSub').textContent = [session.role, selectedRoom ? 'วง ' + selectedRoom : ''].filter(Boolean).join(' · ');
+        const D = window.lshDisplay, g = D ? D.get() : {}, t = g.theme || 'dark';
+        $s('sxTheme').querySelectorAll('button').forEach((b) => { const on = b.dataset.t === t; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+        $s('sxThemeV').textContent = D ? ((D.CTHEMES.find((c) => c.id === g.ctheme) || {}).name || '') : '';
+        if (window.lshPC) $s('pcmSeg').querySelectorAll('button').forEach((b) => { const on = b.dataset.v === lshPC.mode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
+        $s('tbnSound').checked = !window.lshTbNotify || localStorage.getItem(window.lshTbNotify.soundKey) !== '0';
+        try { $s('tbnVoice').checked = !!(JSON.parse(localStorage.getItem('lsh_tb_sound')) || {}).on; } catch (e) {}
+      };
+      $s('sxTheme').onclick = (e) => { const b = e.target.closest('button'); if (b && window.lshLanding) { lshLanding.setTheme(b.dataset.t); paint(); } };
+      $s('pcmSeg').onclick = (e) => { const b = e.target.closest('button'); if (b && window.lshPC) { lshPC.set(b.dataset.v); paint(); } };
+      $s('sxVer').textContent = (typeof LSH_APP_VER !== 'undefined' ? LSH_APP_VER : '');
+      window.__sxPaint = paint; paint();
+    })();
     try { if (typeof refreshInstallMenu === 'function') refreshInstallMenu(); } catch (e) {}   // ติดตั้งแล้ว = ซ่อนปุ่มติดตั้ง
 
     if (!isAdmin) loadUserProfile();
@@ -554,6 +561,7 @@
       document.querySelectorAll('.settings-content').forEach(c => c.classList.add('hidden'));
       document.getElementById('setSubBar').classList.add('hidden');
       const mn = document.querySelector('.settings-tabs'); mn.classList.remove('hidden'); mn.classList.remove('set-in'); void mn.offsetWidth; mn.classList.add('set-in');
+      if (window.__sxPaint) window.__sxPaint();
       const m = document.getElementById('mainContentArea'); if (m) m.scrollTop = 0;
     };
     document.getElementById('setBack').onclick = window.settingsBack;
@@ -565,7 +573,7 @@
       const pg = document.getElementById('tab-' + tabName); pg.classList.remove('hidden');
       if (!isAdmin) {   // สมาชิก: ซ่อนเมนู แสดงแถบย้อนกลับ/บันทึก
         document.querySelector('.settings-tabs').classList.add('hidden');
-        const T = { profile: 'โปรไฟล์', talkback: 'คำสั่งด่วน', search: 'ค้นหา', display: 'การแสดงผล' };
+        const T = { profile: 'โปรไฟล์', talkback: 'ปุ่มคำสั่งด่วน', search: 'ค้นหาและคัดลอก', display: 'ธีมสีและฟอนต์', backup: 'สำรอง / กู้คืนข้อมูลวง' };
         document.getElementById('setSubTitle').textContent = T[tabName] || '';
         document.getElementById('setSubBar').classList.remove('hidden');
         subSaveSrc = tabName === 'profile' ? 'btnSaveProfile' : (tabName === 'display' ? 'dspSave' : '');
@@ -625,6 +633,7 @@
           session.nickname = nickname;
           session.role = role;
           session.emoji = emoji;
+          if (window.__sxPaint) setTimeout(window.__sxPaint, 0);
           localStorage.setItem('lsh_session', JSON.stringify(session));
           
           lshAlert('บันทึกโปรไฟล์สำเร็จ!');
@@ -766,6 +775,9 @@
       reader.onload = async function(e) {
         try {
           const importedData = JSON.parse(e.target.result);
+          event.target.value = '';
+          if (!importedData || typeof importedData !== 'object' || Array.isArray(importedData)) { lshAlert('ไฟล์นี้ไม่ใช่ไฟล์สำรองข้อมูลวง'); return; }
+          if (importedData.lshBackup === 'all') { lshAlert('ไฟล์นี้เป็นไฟล์สำรองของทุกวง กู้คืนได้เฉพาะแอดมิน'); return; }
           showGenericConfirm('ยืนยันการ Import JSON', 'ข้อมูลในห้องนี้จะถูกอัปเดตตามไฟล์สำรอง ดำเนินการต่อหรือไม่?', async () => {
             await db.ref(`rooms/${selectedRoom}`).set(importedData);
             lshAlert('Import ข้อมูลสำเร็จ!');
@@ -776,6 +788,31 @@
       };
       reader.readAsText(file);
     };
+
+    // --- 3.8: แอดมิน สำรอง / กู้คืนทุกวง (rooms ทั้งหมด + คลังเพลงกลาง) ---
+    if (isAdmin) {
+      document.getElementById('btnAdmExportAll').onclick = async function() {
+        try {
+          const [r, sg] = await Promise.all([db.ref('rooms').once('value'), db.ref('songs').once('value')]);
+          const data = { lshBackup: 'all', at: Date.now(), rooms: r.val() || {}, songs: sg.val() || {} };
+          const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+          const a = document.createElement('a'); a.href = url; a.download = 'backup_all_' + new Date().toISOString().split('T')[0] + '.json'; a.click(); URL.revokeObjectURL(url);
+        } catch (e) { lshAlert('สำรองไม่สำเร็จ: ' + e.message); }
+      };
+      document.getElementById('admImportAll').onchange = function(ev) {
+        const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
+        f.text().then((t) => {
+          let d; try { d = JSON.parse(t); } catch (e) { lshAlert('ไฟล์ JSON ไม่ถูกต้อง: ' + e.message); return; }
+          if (!d || d.lshBackup !== 'all' || !d.rooms) { lshAlert('ไฟล์นี้ไม่ใช่ไฟล์สำรองทุกวง (ไฟล์สำรองวงเดียวให้กู้คืนจากบัญชีสมาชิกของวงนั้น)'); return; }
+          const n = Object.keys(d.rooms).length, ns = d.songs ? Object.keys(d.songs).length : 0;
+          showGenericConfirm('กู้คืนข้อมูลทุกวง?', 'ข้อมูลทุกวง (' + n + ' วง)' + (ns ? ' และคลังเพลงกลาง (' + ns + ' เพลง)' : '') + ' จะถูกแทนที่ด้วยไฟล์ที่สำรองไว้เมื่อ ' + (d.at ? new Date(d.at).toLocaleString('th-TH') : '-') + ' · ย้อนกลับไม่ได้', async () => {
+            const up = { rooms: d.rooms }; if (d.songs) up.songs = d.songs;
+            await db.ref().update(up);
+            lshAlert('กู้คืนข้อมูลทุกวงแล้ว');
+          });
+        });
+      };
+    }
 
     // --- 4. ADVANCED SETTINGS & ADMIN GATE ---
     document.getElementById('btnSubmitAdminPin').onclick = async function() {

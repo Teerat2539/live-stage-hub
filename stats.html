@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Stage Hub - สถิติ</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    /* 3.6: สถิติการแสดง (จากประวัติโชว์ที่บันทึกตอนจบโชว์ rooms/{วง}/showLog) */
+    .st { padding: 16px 16px 120px; max-width: 1200px; margin: 0 auto; color: var(--text); }
+    .st-head { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 14px; }
+    .st-head h2 { margin: 0; font-size: 22px; font-weight: 700; flex: 1; min-width: 180px; }
+    .st-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); }
+    .st-seg button { height: 34px; padding: 0 14px; border-radius: 9px; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .st-seg button.on { background: var(--surface-3, var(--surface)); color: var(--text); }
+    .st-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+    .st-tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
+    .st-tile small { display: block; font-size: 12px; color: var(--text-3); }
+    .st-tile b { display: block; font-size: 26px; font-weight: 700; margin-top: 2px; font-variant-numeric: tabular-nums; }
+    .st-tile span { font-size: 12px; color: var(--text-3); }
+    .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+    .st-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; min-width: 0; }
+    .st-card h3 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+    .st-card p.sub { margin: 0 0 10px; font-size: 12px; color: var(--text-3); }
+    .st-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; padding: 6px 0; border-top: 1px solid var(--line); }
+    .st-row:first-of-type { border-top: 0; }
+    .st-no { font-size: 12px; color: var(--text-3); text-align: right; font-variant-numeric: tabular-nums; }
+    .st-t { min-width: 0; }
+    .st-t b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-t span { display: block; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-n { font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .st-bar { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+    .st-bar i { display: block; height: 100%; border-radius: 2px; background: var(--live); }
+    .st-bar.rq i { background: var(--request, #ff5fd2); }
+    .st-show { border-top: 1px solid var(--line); }
+    .st-show:first-of-type { border-top: 0; }
+    .st-show > button { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .st-show > button b { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .st-show > button span { font-size: 12px; color: var(--text-3); }
+    .st-show > button em { grid-row: 1 / 3; grid-column: 2; align-self: center; font-style: normal; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+    .st-show > button em.over { color: var(--danger, #ff6b6b); }
+    .st-show ol { margin: 0 0 10px; padding-left: 22px; font-size: 13px; color: var(--text-2); }
+    .st-show ol li { padding: 2px 0; }
+    .st-show ol li.rq { color: var(--request, #ff5fd2); }
+    .st-empty { text-align: center; color: var(--text-3); padding: 40px 16px; line-height: 1.7; }
+  </style>
+</head>
+<body>
+
+<div class="st" id="stRoot">
+  <div class="st-head"><h2>สถิติการแสดง</h2><div class="st-seg" id="stSeg" role="radiogroup" aria-label="ช่วงเวลา"><button type="button" data-d="30">30 วัน</button><button type="button" data-d="90">90 วัน</button><button type="button" data-d="0">ทั้งหมด</button></div></div>
+  <div id="stBody"><div class="st-empty">กำลังโหลดประวัติโชว์…</div></div>
+</div>
+
+<script>
+  window.initStatsPageModule = function() {
+    const $ = (id) => document.getElementById(id);
+    let session = {}; try { session = JSON.parse(localStorage.getItem('lsh_session') || '{}'); } catch (e) {}
+    const room = lshRoom(session);
+    const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const DAY = 864e5;
+    let shows = [], lib = [], days = (() => { const v = parseInt(localStorage.getItem('lsh_stats_days'), 10); return v === 0 || v === 90 ? v : 30; })(), openId = null;
+    const hm = (ms) => { const m = Math.round(ms / 60000); return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+    const dstr = (t) => { try { return new Date(t).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); } catch (e) { return ''; } };
+    const norm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const keyOf = (x) => x.id ? 'id:' + x.id : 't:' + norm(x.t) + '|' + norm(x.a);
+    const isReq = (x) => x.ty === 'inserted-request';
+
+    // เพลงที่เล่นในโชว์ (เมดเลย์ = นับเพลงย่อยทีละเพลง)
+    function played(sh) {
+      const out = [];
+      (sh.songs || []).forEach((x) => {
+        if (!(Array.isArray(x.parts) && x.parts.length)) { out.push(x); return; }
+        x.parts.forEach((p) => { if (p && typeof p === 'object') { out.push(Object.assign({ med: true }, p)); return; }   // ประวัติรุ่นแรกเก็บแค่ชื่อเพลงย่อย: จับคู่กับคลังด้วยชื่อ
+          const m = lib.filter((s) => norm(s.title) === norm(p)); out.push(m.length === 1 ? { t: m[0].title, a: m[0].artist && m[0].artist !== '-' ? m[0].artist : '', id: m[0].id, med: true } : { t: p, a: '', med: true }); });
+      });
+      return out;
+    }
+    function paint() {
+      $('stSeg').querySelectorAll('button').forEach((b) => b.classList.toggle('on', Number(b.dataset.d) === days));
+      const body = $('stBody'); if (!body) return;
+      const from = days ? Date.now() - days * DAY : 0, S = shows.filter((s) => s.startedAt >= from);
+      if (!shows.length) { body.innerHTML = '<div class="st-empty">ยังไม่มีประวัติโชว์<br>แอปจะเก็บให้เองทุกครั้งที่จบโชว์ (ตั้งแต่เวอร์ชัน 3.2 และต้องเปิดตัวจับเวลาโชว์ไว้)<br>เล่นจบสักโชว์แล้วกลับมาดูหน้านี้ได้เลย</div>'; return; }
+      if (!S.length) { body.innerHTML = '<div class="st-empty">ไม่มีโชว์ในช่วงนี้ ลองเลือก "ทั้งหมด"</div>'; return; }
+      // ภาพรวม
+      const nSongs = S.reduce((t, s) => t + played(s).length, 0), dur = S.map((s) => (s.endedAt || s.startedAt) - s.startedAt).filter((x) => x > 0);
+      const avgDur = dur.length ? dur.reduce((a, b) => a + b, 0) / dur.length : 0, plans = S.filter((s) => s.plan), avgPlan = plans.length ? plans.reduce((t, s) => t + s.plan, 0) / plans.length * 60000 : 0;
+      let h = '<div class="st-tiles">' +
+        '<div class="st-tile"><small>จำนวนโชว์</small><b>' + S.length + '</b><span>' + (days ? days + ' วันล่าสุด' : 'ทั้งหมด') + '</span></div>' +
+        '<div class="st-tile"><small>เพลงที่เล่น</small><b>' + nSongs + '</b><span>เฉลี่ย ' + (nSongs / S.length).toFixed(1) + ' เพลง/โชว์</span></div>' +
+        '<div class="st-tile"><small>ความยาวโชว์เฉลี่ย</small><b>' + (avgDur ? hm(avgDur) : '–') + '</b><span>' + (avgPlan ? 'แผนเฉลี่ย ' + hm(avgPlan) : 'ชั่วโมง:นาที') + '</span></div>' +
+        '<div class="st-tile"><small>เพลงรีเควสที่เล่น</small><b>' + S.reduce((t, s) => t + (s.songs || []).filter(isReq).length, 0) + '</b><span>ค้างในแฟ้มไม่ได้เล่น ' + S.reduce((t, s) => t + (s.reqLeft || []).length, 0) + '</span></div></div>';
+      // เพลงที่เล่นบ่อย
+      const cnt = new Map();
+      S.forEach((s) => played(s).forEach((x) => { const k = keyOf(x), e = cnt.get(k) || { t: x.t, a: x.a, n: 0, last: 0 }; e.n++; e.last = Math.max(e.last, x.at || s.startedAt); cnt.set(k, e); }));
+      const top = Array.from(cnt.values()).sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 15), max = top.length ? top[0].n : 1;
+      const row = (i, e, n, cls, sub) => '<div class="st-row"><span class="st-no">' + (i + 1) + '</span><div class="st-t"><b>' + esc(e.t) + '</b><span>' + esc(sub) + '</span></div><span class="st-n">' + n + '</span><div class="st-bar' + (cls || '') + '"><i style="width:' + Math.max(4, Math.round(e.n / max * 100)) + '%"></i></div></div>';
+      h += '<div class="st-grid"><div class="st-card"><h3>เพลงที่เล่นบ่อย</h3><p class="sub">นับครั้งที่เล่นจริงบนเวที (เพลงในเมดเลย์นับด้วย)</p>' +
+        (top.length ? top.map((e, i) => row(i, e, e.n + ' ครั้ง', '', [e.a, 'ล่าสุด ' + dstr(e.last)].filter(Boolean).join(' · '))).join('') : '<div class="st-empty">ยังไม่มีข้อมูล</div>') + '</div>';
+      // เพลงรีเควสยอดฮิต (ที่เล่น + ที่ค้างในแฟ้ม)
+      const rq = new Map();
+      S.forEach((s) => { (s.songs || []).filter(isReq).forEach((x) => { const k = keyOf({ t: x.t, a: x.a }), e = rq.get(k) || { t: x.t, a: x.a, n: 0, p: 0 }; e.n++; e.p++; rq.set(k, e); }); (s.reqLeft || []).forEach((x) => { const k = keyOf({ t: x.t, a: x.a }), e = rq.get(k) || { t: x.t, a: x.a, n: 0, p: 0 }; e.n++; rq.set(k, e); }); });
+      const rtop = Array.from(rq.values()).sort((a, b) => b.n - a.n).slice(0, 10), rmax = rtop.length ? rtop[0].n : 1;
+      h += '<div class="st-card"><h3>เพลงที่ลูกค้าขอบ่อย</h3><p class="sub">นับทั้งที่ได้เล่นและที่ค้างในแฟ้ม</p>' +
+        (rtop.length ? rtop.map((e, i) => row(i, Object.assign({}, e, { n: e.n / rmax * max }), 'ขอ ' + e.n, ' rq', [e.a, 'ได้เล่น ' + e.p + ' ครั้ง'].filter(Boolean).join(' · '))).join('') : '<div class="st-empty">ยังไม่มีเพลงรีเควสในช่วงนี้</div>') + '</div>';
+      // เพลงในคลังที่ไม่ได้เล่นนาน (ไว้เลือกมาเตรียม)
+      const lastBy = new Map(); shows.forEach((s) => played(s).forEach((x) => { const k = keyOf(x); lastBy.set(k, Math.max(lastBy.get(k) || 0, x.at || s.startedAt)); }));
+      const rest = lib.map((x) => ({ t: x.title, a: x.artist && x.artist !== '-' ? x.artist : '', last: Math.max(lastBy.get('id:' + x.id) || 0, lastBy.get('t:' + norm(x.title) + '|' + norm(x.artist && x.artist !== '-' ? x.artist : '')) || 0) }))
+        .filter((x) => x.t && x.last < from).sort((a, b) => a.last - b.last || a.t.localeCompare(b.t, 'th')).slice(0, 15);
+      h += '<div class="st-card"><h3>เพลงในคลังที่ไม่ได้เล่น' + (days ? 'ใน ' + days + ' วัน' : 'เลย') + '</h3><p class="sub">ไว้เลือกมาเตรียมลิสต์ เรียงจากที่ห่างหายนานสุด</p>' +
+        (rest.length ? rest.map((e, i) => '<div class="st-row"><span class="st-no">' + (i + 1) + '</span><div class="st-t"><b>' + esc(e.t) + '</b><span>' + esc(e.a) + '</span></div><span class="st-n" style="font-weight:500;color:var(--text-3)">' + (e.last ? dstr(e.last) : 'ยังไม่เคย') + '</span></div>').join('') : '<div class="st-empty">ทุกเพลงในคลังได้เล่นแล้ว</div>') + '</div>';
+      // โชว์ล่าสุด
+      h += '<div class="st-card"><h3>โชว์ล่าสุด</h3><p class="sub">ความยาวจริงเทียบแผน · แตะเพื่อดูเพลงที่เล่น</p>' + S.slice(0, 30).map((s) => {
+        const d = (s.endedAt || s.startedAt) - s.startedAt, diff = s.plan ? Math.round(d / 60000 - s.plan) : null, P = played(s);
+        const t = new Date(s.startedAt), when = dstr(s.startedAt) + ' ' + String(t.getHours()).padStart(2, '0') + ':' + String(t.getMinutes()).padStart(2, '0');
+        return '<div class="st-show"><button type="button" data-a="show" data-id="' + s.startedAt + '"><b>' + esc(s.venue || (s.quick ? 'Quick Live' : 'ไม่ระบุร้าน')) + '</b><em class="' + (diff > 0 ? 'over' : '') + '">' + hm(d) + (diff != null ? '<br><span>' + (diff === 0 ? 'ตรงแผน' : (diff > 0 ? 'เกิน ' : 'ขาด ') + Math.abs(diff) + ' นาที') + '</span>' : '') + '</em><span>' + when + ' · ' + P.length + ' เพลง</span></button>' +
+          (openId === s.startedAt ? '<ol>' + (s.songs || []).map((x) => '<li' + (isReq(x) ? ' class="rq"' : '') + '>' + esc(x.t) + (Array.isArray(x.parts) && x.parts.length ? ' (' + esc(x.parts.map((p) => p && typeof p === 'object' ? p.t : p).join(' · ')) + ')' : (x.a ? ' — ' + esc(x.a) : '')) + (x.k ? ' · ' + esc(x.k) : '') + (isReq(x) ? ' · รีเควส' : '') + '</li>').join('') + '</ol>' : '') + '</div>';
+      }).join('') + '</div></div>';
+      body.innerHTML = h;
+    }
+    $('stRoot').addEventListener('click', (e) => {
+      const seg = e.target.closest('#stSeg button'); if (seg) { days = Number(seg.dataset.d); try { localStorage.setItem('lsh_stats_days', String(days)); } catch (x) {} paint(); return; }
+      const b = e.target.closest('[data-a="show"]'); if (b) { const id = Number(b.dataset.id); openId = openId === id ? null : id; paint(); }
+    });
+    (async function load() {
+      try { lib = JSON.parse(localStorage.getItem('lsh_songs') || '[]') || []; } catch (e) { lib = []; }
+      if (!Array.isArray(lib)) lib = Object.keys(lib).map((id) => Object.assign({ id: id }, lib[id]));
+      if (!room || typeof db === 'undefined') { $('stBody').innerHTML = '<div class="st-empty">ยังไม่ได้เลือกวง</div>'; if (window.lshReady) window.lshReady(); return; }
+      try {
+        const v = (await db.ref('rooms/' + room + '/showLog').orderByKey().limitToLast(400).once('value')).val() || {};
+        shows = Object.keys(v).map((k) => v[k]).filter((s) => s && Number(s.startedAt) > 0).sort((a, b) => b.startedAt - a.startedAt);
+        paint();
+      } catch (e) { $('stBody').innerHTML = '<div class="st-empty">โหลดประวัติโชว์ไม่ได้ (ตรวจสอบอินเทอร์เน็ต)</div>'; }
+      if (window.lshReady) window.lshReady();
+    })();
+  };
+  window.initStatsPageModule();
+</script>
+</body>
+</html>

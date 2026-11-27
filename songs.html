@@ -11,6 +11,7 @@
       <div class="search-box-wrap">
         <input type="text" id="songSearchInput" class="search-input" placeholder="พิมพ์ชื่อเพลง หรือชื่อศิลปิน...">
       </div>
+      <button id="btnSongTable" class="toggle-filter-btn sg-tbl-btn" aria-label="แก้ข้อมูลเพลงแบบตาราง" title="แก้ข้อมูลเพลงแบบตาราง (โหมด PC)"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M3.5 14.5h17M9.5 4.5v15"/></svg></button>
       <button id="btnWebSearch" class="toggle-filter-btn" aria-label="ค้นหาในเว็บ"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
     </div>
 
@@ -425,7 +426,67 @@
       let sfx = 'คอร์ด'; try { const u = (JSON.parse(localStorage.getItem('lsh_session') || '{}') || {}).username; if (u) { const v = (await db.ref('users/' + u + '/searchPrefs/suffix').once('value')).val(); if (v != null) sfx = v; } } catch (e) {}
       window.open('https://www.google.com/search?q=' + encodeURIComponent((q + ' ' + sfx).trim()), '_blank');
     };
-    document.getElementById('btnOpenAddSong').onclick = () => { if (window.lshBulkAdd) window.lshBulkAdd.start(); };   // เพิ่มเพลง = ตารางกรอกชื่อ/ศิลปิน (1–20 เพลง) → ตรวจซ้ำ → ค้นฐานข้อมูลรอง
+    document.getElementById('btnOpenAddSong').onclick = () => { if (window.lshBulkAdd) window.lshBulkAdd.start(); };
+    // ===== 3.5 โหมด PC: ลากไฟล์รายชื่อเพลงมาวาง = เพิ่มหลายเพลง (CSV/ข้อความ: ชื่อเพลง, ศิลปิน) =====
+    window.lshDropFile = async (f) => {
+      if (!/\.(txt|csv|tsv)$/i.test(f.name || '') && !/^text\//.test(f.type || '')) { lshToast('รองรับไฟล์ .txt หรือ .csv (Excel: บันทึกเป็น CSV ก่อน)', 'warn'); return; }
+      let t = ''; try { t = await f.text(); } catch (e) { lshToast('อ่านไฟล์ไม่ได้', 'error'); return; }
+      const rows = lshFileRows(t).map((r) => ({ title: (r[0] || '').replace(/^\d+[.)]\s*/, ''), artist: r[1] || '' })).filter((x) => x.title);
+      if (!rows.length) { lshToast('ไม่เจอรายชื่อเพลงในไฟล์', 'warn'); return; }
+      if (window.lshBulkAdd) window.lshBulkAdd.start(rows);
+    };
+    // ===== 3.5 โหมด PC: แก้ข้อมูลเพลงแบบตาราง · แก้แล้ว Enter / คลิกช่องอื่น = บันทึกทันที =====
+    document.getElementById('btnSongTable').onclick = () => {
+      if (!(window.lshTags && lshTags.canEdit())) { lshToast('แก้ข้อมูลเพลงได้เฉพาะสมาชิก', 'warn'); return; }
+      const KEYS = (window.lshKeys && lshKeys.master) || [];
+      const ov = document.createElement('div'); ov.className = 'stb-ov';
+      ov.innerHTML = '<div class="stb-box"><div class="stb-head"><b>แก้ข้อมูลเพลงแบบตาราง</b><input class="stb-q" type="search" placeholder="ค้นหาชื่อเพลง / ศิลปิน / แท็ก" autocomplete="off"><span class="stb-n"></span><button type="button" class="stb-x">ปิด</button></div>' +
+        '<div class="stb-wrap"><table class="stb"><thead><tr><th>ชื่อเพลง</th><th>ศิลปิน</th><th class="s">คีย์</th><th class="s">BPM</th><th class="s">ความยาว</th><th>แท็ก (คั่นด้วย ,)</th></tr></thead><tbody></tbody></table></div>' +
+        '<div class="stb-foot">แก้แล้วกด Enter หรือคลิกช่องอื่น = บันทึกทันที · ↑ ↓ เลื่อนแถว · ความยาวพิมพ์แบบ 3:45 · คีย์ต้องเป็นคีย์มาตรฐาน เช่น C, F#m, Bb</div></div>';
+      document.body.appendChild(ov);
+      const tb = ov.querySelector('tbody'), qi = ov.querySelector('.stb-q');
+      const close = () => { ov.remove(); document.removeEventListener('keydown', onEsc); };
+      const onEsc = (e) => { if (e.key === 'Escape' && document.activeElement === qi) close(); };
+      document.addEventListener('keydown', onEsc);
+      ov.querySelector('.stb-x').onclick = close;
+      const mm = (d) => d > 0 ? Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') : '';
+      const tagTxt = (s) => lshTags.tagsOf(s).map((x) => x.t).join(', ');
+      const val = (s, f) => f === 'duration' ? mm(Number(s.duration) || 0) : f === 'tags' ? tagTxt(s) : (s[f] != null && s[f] !== 0 ? String(s[f]) : '');
+      const FIELDS = ['title', 'artist', 'key', 'bpm', 'duration', 'tags'];
+      function draw() {
+        const q = (qi.value || '').toLowerCase().trim();
+        let ids = Object.keys(allSongsData).filter((id) => allSongsData[id] && allSongsData[id].title);
+        if (q) ids = ids.filter((id) => { const s = allSongsData[id]; return [s.title, s.artist, tagTxt(s)].join(' ').toLowerCase().includes(q); });
+        ids.sort((a, b) => (allSongsData[a].title || '').localeCompare(allSongsData[b].title || '', 'th'));
+        const shown = ids.slice(0, 300);
+        ov.querySelector('.stb-n').textContent = ids.length > shown.length ? 'แสดง ' + shown.length + ' จาก ' + ids.length + ' เพลง (ค้นหาเพื่อดูเพิ่ม)' : ids.length + ' เพลง';
+        tb.innerHTML = shown.map((id) => '<tr data-id="' + esc(id) + '">' + FIELDS.map((f) => '<td' + (['key', 'bpm', 'duration'].includes(f) ? ' class="s"' : '') + '><input data-noclear data-f="' + f + '" value="' + esc(val(allSongsData[id], f)) + '"' + (f === 'bpm' ? ' inputmode="numeric"' : '') + '></td>').join('') + '</tr>').join('');
+      }
+      function save(inp) {
+        const id = inp.closest('tr').dataset.id, f = inp.dataset.f, s = allSongsData[id] || {}, v = inp.value.trim(), old = val(s, f);
+        if (v === old) return;
+        const bad = (msg) => { lshToast(msg, 'warn'); inp.value = old; };
+        const o = { updatedAt: Date.now() };
+        if (f === 'title') { if (!v) return bad('ชื่อเพลงห้ามว่าง'); o.title = v; }
+        else if (f === 'artist') o.artist = v;
+        else if (f === 'key') { const k = KEYS.find((x) => x.toLowerCase() === v.toLowerCase()); if (!k) return bad('คีย์ "' + v + '" ไม่ใช่คีย์มาตรฐาน'); o.key = k; inp.value = k; }
+        else if (f === 'bpm') { const n = v ? parseInt(v, 10) : 0; if (v && !(n > 0 && n < 400)) return bad('BPM ต้องเป็นตัวเลข 1–399'); o.bpm = n; }
+        else if (f === 'duration') { const m = /^(\d{1,2}):([0-5]\d)$/.exec(v) || (/^\d+$/.test(v) ? [0, 0, v] : null); if (v && !m) return bad('ความยาวพิมพ์แบบ 3:45'); o.duration = v ? Number(m[1]) * 60 + Number(m[2]) || null : null; }
+        else if (f === 'tags') { const t = {}; v.split(/[,，]/).map((x) => lshTags.clean(x)).filter(Boolean).slice(0, 12).forEach((x) => { t[lshTags.norm(x)] = x; }); o.tags = Object.keys(t).length ? t : null; }
+        db.ref('songs/' + id).update(o).then(() => { inp.classList.remove('ok'); void inp.offsetWidth; inp.classList.add('ok'); if (f === 'duration' && window.lshAutoAdv) window.lshAutoAdv.refreshDurations(); })
+          .catch((e) => { lshToast('บันทึกไม่สำเร็จ: ' + (e && e.message || e), 'error'); inp.value = old; });
+      }
+      tb.addEventListener('change', (e) => { if (e.target.matches('input[data-f]')) save(e.target); });
+      tb.addEventListener('keydown', (e) => {
+        const inp = e.target; if (!inp.matches('input[data-f]')) return;
+        if (e.key === 'Escape') { inp.value = val(allSongsData[inp.closest('tr').dataset.id] || {}, inp.dataset.f); inp.blur(); return; }
+        const dir = e.key === 'Enter' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0; if (!dir) return;
+        e.preventDefault(); const tr = dir > 0 ? inp.closest('tr').nextElementSibling : inp.closest('tr').previousElementSibling;
+        const nx = tr && tr.querySelector('input[data-f="' + inp.dataset.f + '"]'); if (nx) { nx.focus(); nx.select(); } else inp.blur();
+      });
+      let qt = 0; qi.addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(draw, 150); });
+      draw(); setTimeout(() => qi.focus(), 60);
+    };   // เพิ่มเพลง = ตารางกรอกชื่อ/ศิลปิน (1–20 เพลง) → ตรวจซ้ำ → ค้นฐานข้อมูลรอง
   };
 
   window.initSongsPageModule();
