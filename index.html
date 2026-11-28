@@ -90,7 +90,7 @@
       <div class="lnd-car" id="lndCar" aria-roledescription="carousel"><div class="lnd-track" id="lndTrack"><div class="lnd-slide" role="group" aria-label="1 จาก 4"><div class="lnd-ill"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="12" y="8" width="96" height="18" rx="6" class="a"/><rect x="12" y="31" width="96" height="18" rx="6" class="b"/><rect x="12" y="54" width="96" height="18" rx="6" class="a"/><path d="M20 14v6M24 14v6M20 37v6M24 37v6M20 60v6M24 60v6" class="ln"/></svg></div><h3>คุมคิวเพลงแบบเรียลไทม์</h3><p>สลับลำดับ แทรกเพลง และรับเพลงที่ลูกค้าขอ ทุกเครื่องเห็นตรงกัน</p></div><div class="lnd-slide" role="group" aria-label="2 จาก 4"><div class="lnd-ill"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="10" y="12" width="64" height="26" rx="13" class="a"/><rect x="46" y="44" width="64" height="26" rx="13" class="b"/><path d="M26 25h32M62 57h32" class="ln"/><path d="M96 14l-8 14h8l-6 14" class="bolt"/></svg></div><h3>ท็อคแบคถึงคนที่ต้องการ</h3><p>ส่งถึงทุกคนหรือเลือกรายคน ขึ้นจอและอ่านออกเสียงทันที</p></div><div class="lnd-slide" role="group" aria-label="3 จาก 4"><div class="lnd-ill"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="26" y="6" width="68" height="70" rx="8" class="a"/><path d="M38 24h44M38 38h44M38 52h28" class="ln"/><circle cx="34" cy="24" r="2" class="dot"/><circle cx="34" cy="38" r="2" class="dot"/><circle cx="34" cy="52" r="2" class="dot"/></svg></div><h3>ห้องซ้อมของวง</h3><p>ซ้อมพร้อมกันทุกเครื่อง ไฮไลต์ โน้ตแปะ แล้วบันทึกลงลิสต์</p></div><div class="lnd-slide" role="group" aria-label="4 จาก 4"><div class="lnd-ill"><svg viewBox="0 0 120 80" aria-hidden="true"><rect x="8" y="10" width="104" height="60" rx="8" class="a"/><path d="M22 30h48M22 46h76" class="ln hi"/><path d="M22 58h52" class="ln"/><rect x="82" y="22" width="20" height="14" rx="4" class="b"/></svg></div><h3>จอเนื้อร้องสำหรับลูกค้า</h3><p>เปิดบน iPad หรือจอของร้าน เลื่อนเองหรือคุมทีละบรรทัดจาก PC</p></div></div><div class="lnd-dots"><button type="button" class="lnd-dot on" data-i="0" aria-label="สไลด์ 1"></button><button type="button" class="lnd-dot" data-i="1" aria-label="สไลด์ 2"></button><button type="button" class="lnd-dot" data-i="2" aria-label="สไลด์ 3"></button><button type="button" class="lnd-dot" data-i="3" aria-label="สไลด์ 4"></button></div></div>
       <div class="lnd-news hidden" id="lndNews"><div class="lnd-nt" id="lndNT"></div><ul id="lndNL"></ul></div>
     </div>
-    <div class="lnd-foot"><button type="button" class="btn-primary lnd-go" id="lndGo">เข้าสู่ระบบ (สมาชิกวง)</button><button type="button" class="lnd-join" id="lndJoin">จอยวงด้วยรหัส 4 หลัก</button><button type="button" class="btn-admin-link" id="lndAdmin">สำหรับแอดมิน</button></div>
+    <div class="lnd-foot"><button type="button" class="btn-primary lnd-go" id="lndGo">เข้าสู่ระบบ (สมาชิกวง)</button><button type="button" class="lnd-join" id="lndJoin">จอยวงด้วยรหัส 4 หลัก</button><button type="button" class="lnd-lyr" id="lndLyr">เปิดจอเนื้อร้อง (ทีวี / iPad)</button><button type="button" class="btn-admin-link" id="lndAdmin">สำหรับแอดมิน</button></div>
   </div>
 
   <span id="lshOffDot" class="off-dot" aria-hidden="true"></span>
@@ -331,6 +331,7 @@
       function bind(r) {
         unbind(); room = r || '';
         if (!room || typeof db === 'undefined' || !db || !db.ref || !nick()) return;
+        try { if (JSON.parse(localStorage.getItem('lsh_session') || '{}').userType === 'display') return; } catch (e) {}   // 3.13: จอเนื้อร้องไม่ใช่คน
         me = db.ref('rooms/' + room + '/online/' + dev());
         const put = () => { if (me) me.set({ nick: nick(), at: Date.now(), on: true }).catch(() => {}); };
         put(); try { me.onDisconnect().update({ on: false }); } catch (e) {}
@@ -475,6 +476,7 @@
         if (!m || !m.message) return;
         if (String(m.sender || '').trim() === myName()) return;
         if (!window.lshTbFor(m)) return;   // 3.2: ส่งถึงคนอื่น ไม่ใช่เรา
+        try { if (JSON.parse(localStorage.getItem('lsh_session') || '{}').userType === 'display') return; } catch (e) {}   // 3.13: จอเนื้อร้องไม่รับท็อคแบค
         if (document.getElementById('monitorTalkbackText')) return;   // หน้า Monitor มีแถบท็อคแบคของตัวเอง
         show(m);
       }
@@ -853,6 +855,7 @@
           $('lndGo').onclick = () => { hide(); const m = $('memberLoginModal'); if (m) m.classList.remove('hidden'); };
           $('lndAdmin').onclick = () => { if (window.openAdminLogin) openAdminLogin(); };
           $('lndJoin').onclick = () => { hide(); if (typeof openJoinBand === 'function') openJoinBand(false); };
+          $('lndLyr').onclick = () => { hide(); if (typeof openJoinBand === 'function') openJoinBand('display'); };   // 3.13: เครื่องจอเนื้อร้อง ไม่ต้องล็อกอิน
         }
         const brand = el.querySelector('.lnd-brand'); const c = brand.cloneNode(true); brand.replaceWith(c);   // เล่นแอนิเมชันโลโก้ใหม่
         el.classList.remove('hidden'); requestAnimationFrame(() => el.classList.add('in')); themeBtns(); dots(0); const t = $('lndTrack'); if (t) t.scrollLeft = 0; news(); auto();
@@ -3462,7 +3465,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '3.12.0';
+    const LSH_APP_VER = '3.13.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -3948,7 +3951,7 @@
     }
 
     // ----- จอยวง -----
-    let joinAsMember = false;
+    let joinAsMember = false, joinDisplay = false;   // 3.13: joinDisplay = เปิดเครื่องนี้เป็นจอเนื้อร้อง (กรอกแค่รหัสห้อง)
     // ===== QR เข้าวง: สมาชิกเปิด QR ให้คนนอกสแกน → เปิดหน้าจอยวงพร้อมรหัส เหลือกรอกชื่อ =====
     function lshInviteUrl(pin) { return location.href.split(/[?#]/)[0] + '?join=' + pin; }
     function lshShowInviteQR(room, inv) {
@@ -3977,10 +3980,12 @@
       }
     }
     function openJoinBand(asMember) {
+      joinDisplay = asMember === 'display'; if (joinDisplay) asMember = false;
       joinAsMember = !!asMember;
       const s = lshGetSession();
       document.getElementById('memberLoginModal').classList.add('hidden');
-      document.getElementById('joinNickBox').classList.toggle('hidden', joinAsMember);
+      document.getElementById('joinNickBox').classList.toggle('hidden', joinAsMember || joinDisplay);
+      { const h = document.querySelector('#joinBandModal .lf-head h3'); if (h) h.textContent = joinDisplay ? 'เปิดจอเนื้อร้อง' : 'จอยวง'; document.getElementById('joinSubmitBtn').textContent = joinDisplay ? 'เปิดจอเนื้อร้อง' : 'เข้าร่วมวง'; }
       document.getElementById('joinSubText').textContent = joinAsMember
         ? 'กรอกรหัสห้อง 4 หลักของวงที่ไปช่วยงาน ขอรหัสจากสมาชิกวงนั้น'
         : 'สำหรับคนที่ไม่ได้เป็นสมาชิก ขอรหัสเข้าห้อง 4 หลักจากสมาชิกวงนั้น';
@@ -3989,8 +3994,12 @@
         : 'เข้าใช้ได้ 6 ชั่วโมง แล้วออกจากระบบอัตโนมัติ<br>ใช้ได้เฉพาะ มอนิเตอร์ · ค้นหาคอร์ด · ท็อคแบค';
       document.querySelectorAll('#joinCodeRow input').forEach(i => { i.value = ''; });
       document.getElementById('joinNickInput').value = '';
+      if (joinDisplay) {
+        document.getElementById('joinSubText').textContent = 'กรอกรหัสห้อง 4 หลักของวง (ขอจากสมาชิกวง) เครื่องนี้จะเปิดเป็นจอเนื้อร้องอย่างเดียว ไม่ต้องล็อกอิน';
+        document.getElementById('joinInfoText').innerHTML = 'ใช้ได้ 24 ชั่วโมง · เปิดแอปใหม่จะกลับมาที่จอเนื้อร้องเอง<br>เข้าหน้าอื่นของแอปไม่ได้ · แตะจอแล้วกด "ออก" เพื่อเลิกใช้';
+      }
       document.getElementById('joinBandModal').classList.remove('hidden');
-      setTimeout(() => { const f = joinAsMember ? document.querySelector('#joinCodeRow input') : document.getElementById('joinNickInput'); if (f) f.focus(); }, 50);
+      setTimeout(() => { const f = (joinAsMember || joinDisplay) ? document.querySelector('#joinCodeRow input') : document.getElementById('joinNickInput'); if (f) f.focus(); }, 50);
     }
     function closeJoinBand() {
       document.getElementById('joinBandModal').classList.add('hidden');
@@ -4022,7 +4031,7 @@
     async function submitJoinBand() {
       const code = Array.from(document.querySelectorAll('#joinCodeRow input')).map(i => i.value).join('');
       const nick = document.getElementById('joinNickInput').value.trim();
-      if (!joinAsMember && !nick) { lshAlert('กรุณากรอกชื่อเล่น'); return; }
+      if (!joinAsMember && !joinDisplay && !nick) { lshAlert('กรุณากรอกชื่อเล่น'); return; }
       if (!/^[0-9]{4}$/.test(code)) { lshAlert('กรุณากรอกรหัสห้อง 4 หลัก'); return; }
       let lk = {};
       try { lk = JSON.parse(localStorage.getItem('lsh_join_lock') || '{}'); } catch (e) {}
@@ -4044,6 +4053,13 @@
           return;
         }
         localStorage.removeItem('lsh_join_lock');
+        if (joinDisplay) {   // 3.13: จอเนื้อร้อง: อยู่ได้ 24 ชม. เข้าได้แค่หน้าจอเนื้อร้อง
+          saveSession(hit, 'จอเนื้อร้อง', 'Display', 'display', '', '📺', { expiresAt: Date.now() + 24 * 3600000 });
+          localStorage.setItem('lsh_last_page', 'lyrics');
+          document.getElementById('joinBandModal').classList.add('hidden');
+          if (window.lshShowTimer) window.lshShowTimer.unbind();
+          closeAllModals(); applySession(); return;
+        }
         const s = lshGetSession();
         if (s && s.userType === 'member') {
           if ((s.bands || []).indexOf(hit) >= 0) { await switchBand(hit); document.getElementById('joinBandModal').classList.add('hidden'); return; }
@@ -4348,6 +4364,11 @@
         return true;
       }
 
+      // 3.13: เครื่องจอเนื้อร้อง: 24 ชั่วโมงนับจากกรอกรหัส
+      if (session.userType === 'display') {
+        if (!(session.expiresAt > now.getTime())) { triggerExpire('จอเนื้อร้องครบ 24 ชั่วโมงแล้ว กรอกรหัสห้องใหม่เพื่อเปิดต่อ'); return false; }
+        return true;
+      }
       // ผู้เยี่ยมชม (ใช้ในพาร์ทถัดไป): 6 ชั่วโมง
       const sixHoursInMs = 6 * 60 * 60 * 1000;
       const timeDiff = now.getTime() - session.loginTimestamp;
@@ -4398,6 +4419,7 @@
       if (window.lshShowTimer) window.lshShowTimer.bind(session.room);
 
       let lastPage = localStorage.getItem('lsh_last_page') || 'monitor';
+      if (session.userType === 'display') lastPage = 'lyrics';   // 3.13: เครื่องจอเนื้อร้อง
       if (lshIsGuest(session) && ['queue', 'songs', 'setlists', 'settings', 'stats'].includes(lastPage)) { lastPage = 'monitor'; localStorage.setItem('lsh_last_page', 'monitor'); }
       if (lastPage === 'search' || lastPage === 'queue' || lastPage === 'talkback') { lastPage = 'live'; localStorage.setItem('lsh_last_page', 'live'); }
       const isNavPage = ['monitor', 'live'].includes(lastPage);
@@ -4476,6 +4498,7 @@
 
     async function loadPage(pageName) {
       const seq = ++lshLoadSeq;
+      try { if (JSON.parse(localStorage.getItem('lsh_session') || '{}').userType === 'display') pageName = 'lyrics'; } catch (e) {}   // 3.13: เครื่องจอเนื้อร้อง (เช็กก่อนตั้งคลาสหน้า)
       if (pageName === 'search' || pageName === 'queue' || pageName === 'talkback') pageName = 'live';
       try { if (window.lshPageGuard && pageName !== 'live' && window.lshPageGuard(pageName)) return; } catch (e) {}   // 2.9.1: Quick Live มีสิ่งที่ยังไม่บันทึก → ถามก่อนออก
       if (window.lshHome && window.lshHome.noQueue() && pageName === 'monitor') {   // 2.8: ไม่มีคิว → หน้าโฮม
@@ -4493,6 +4516,7 @@
 
       const session = JSON.parse(sessionStr);
       if (session.userType === 'admin' && pageName !== 'settings') pageName = 'settings';
+      if (session.userType === 'display') pageName = 'lyrics';   // 3.13: เครื่องจอเนื้อร้องเข้าหน้าอื่นไม่ได้
       if (lshIsGuest(session) && ['queue', 'songs', 'setlists', 'settings', 'stats'].includes(pageName)) {
         lshAlert('ผู้เยี่ยมชมใช้ได้เฉพาะ มอนิเตอร์ · ค้นหาคอร์ด · ท็อคแบค');
         pageName = 'monitor';

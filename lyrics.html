@@ -129,7 +129,11 @@
     const root = $('lyRoot');
     root.addEventListener('click', (e) => {
       const b = e.target.closest('button[data-a]');
-      if (b && b.dataset.a === 'exit') { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {} try { localStorage.setItem('lsh_last_page', 'monitor'); } catch (x) {} setActiveNav('monitor'); return; }
+      if (b && b.dataset.a === 'exit') {
+        try { if (document.fullscreenElement) document.exitFullscreen(); } catch (x) {}
+        if (session.userType === 'display') { if (typeof logout === 'function') logout(); return; }   // 3.13: เครื่องจอเนื้อร้อง: ออก = เลิกใช้ กลับหน้าแนะนำ
+        try { localStorage.setItem('lsh_last_page', 'monitor'); } catch (x) {} setActiveNav('monitor'); return;
+      }
       if (b && b.dataset.a === 'fs') { try { const d = document.documentElement; (d.requestFullscreen || d.webkitRequestFullscreen).call(d); } catch (x) {} }
       $('lyBar').classList.remove('hidden'); clearTimeout(barT); barT = setTimeout(() => { const x = $('lyBar'); if (x) x.classList.add('hidden'); }, 4000);
     });

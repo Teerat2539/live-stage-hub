@@ -3557,3 +3557,6 @@ body.lsh-pc #ceTabP { display: none; }
 .overlay.lsh-full .box .lf-field input { height: 30px !important; min-height: 0 !important; }
 .overlay.lsh-full .box .pin-lbl, .overlay.lsh-full .box .join-lbl { text-align: left; margin-left: 4px; }
 .overlay.lsh-full .box .lf-row { width: 100% !important; min-height: 0 !important; margin: 0 !important; border-radius: 0 !important; background: none !important; padding: 10px 14px !important; justify-content: flex-start; }
+
+/* ===== 3.13 ปุ่มจอเนื้อร้องในหน้าแนะนำ ===== */
+.lnd-lyr { width: 100%; min-height: 40px; border: 0; background: none; color: var(--live); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }

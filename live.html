@@ -374,19 +374,29 @@
     .lv-qsave.done svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
     /* ===== 3.2 โหมด PC: คิว | คอร์ด | ท็อคแบค (ลากเส้นแบ่งปรับความกว้างได้) ===== */
     .lv-center, .lv-side, .lv-split, .lv-keys { display: none; }
-    body.lsh-pc .lv { display: grid; grid-template-columns: var(--lw, 340px) 6px minmax(0, 1fr) 6px var(--rw, 320px); grid-template-rows: auto auto minmax(0, 1fr) auto; }
-    body.lsh-pc .lv > #lvStrip { grid-column: 1; grid-row: 1; min-width: 0; }
-    body.lsh-pc .lv > #lvActs { grid-column: 1; grid-row: 2; min-width: 0; }
-    body.lsh-pc .lv > #lvScroll { grid-column: 1; grid-row: 3; min-width: 0; }
-    body.lsh-pc .lv > .lv-split { display: block; grid-row: 1 / 4; cursor: col-resize; position: relative; touch-action: none; }
+    body.lsh-pc .lv { display: grid; grid-template-columns: var(--lw, 340px) 6px minmax(0, 1fr) 6px var(--rw, 320px); grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+    /* 3.13: เลือกช่องที่แสดง (คิว / คอร์ด / ท็อคแบค) · แถวบนสุด */
+    .lv-panes { display: none; }
+    body.lsh-pc .lv > .lv-panes { display: flex; align-items: center; gap: 4px; grid-column: 1 / -1; grid-row: 1; padding: 6px 12px; border-bottom: 1px solid var(--line); }
+    .lv-panes span { font-size: 12px; color: var(--text-3); margin-right: 4px; }
+    .lv-panes button { height: 28px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--text-3); font-size: 13px; font-weight: 600; }
+    .lv-panes button.on { background: var(--live-soft); border-color: var(--live-line); color: var(--live); }
+    body.lsh-pc .lv > #lvStrip { grid-column: 1; grid-row: 2; min-width: 0; }
+    body.lsh-pc .lv > #lvActs { grid-column: 1; grid-row: 3; min-width: 0; }
+    body.lsh-pc .lv > #lvScroll { grid-column: 1; grid-row: 4; min-width: 0; }
+    body.lsh-pc .lv > .lv-split { display: block; grid-row: 2 / 5; cursor: col-resize; position: relative; touch-action: none; }
     body.lsh-pc .lv > .lv-split[data-s="l"] { grid-column: 2; } body.lsh-pc .lv > .lv-split[data-s="r"] { grid-column: 4; }
     body.lsh-pc .lv > .lv-split::after { content: ''; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: var(--line); }
     body.lsh-pc .lv > .lv-split:hover::after, body.lsh-pc .lv > .lv-split.on::after { left: 1px; width: 4px; border-radius: 2px; background: var(--live-line); }
-    body.lsh-pc .lv > .lv-center { display: block; grid-column: 3; grid-row: 1 / 4; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px 16px 120px; }
-    body.lsh-pc .lv > .lv-side { display: flex; grid-column: 5; grid-row: 1 / 4; min-width: 0; min-height: 0; }
+    body.lsh-pc .lv > .lv-center { display: block; grid-column: 3; grid-row: 2 / 5; min-width: 0; min-height: 0; overflow-y: auto; padding: 12px 16px 120px; }
+    body.lsh-pc .lv > .lv-side { display: flex; grid-column: 5; grid-row: 2 / 5; min-width: 0; min-height: 0; }
     body.lsh-pc .lv > #lvCtrl { right: calc(100% - var(--lw, 340px) + 14px); bottom: 14px; }
     body.lsh-pc .lv > .lv-land { display: none !important; }
     body.lsh-pc .lv-center .lv-exp { margin: 0; border: 0; padding: 0; background: transparent; }
+    body.lsh-pc .lv.pq-off > #lvStrip, body.lsh-pc .lv.pq-off > #lvActs, body.lsh-pc .lv.pq-off > #lvScroll, body.lsh-pc .lv.pc-off > .lv-center, body.lsh-pc .lv.pt-off > .lv-side { display: none !important; }
+    body.lsh-pc .lv > .lv-split.off { display: none; }
+    body.lsh-pc .lv.pq-off > #lvCtrl { right: auto; left: 14px; }
+    body.lsh-pc.lsh-page-live.lsh-pc-notalk #tbsHandle { display: flex !important; }   /* ปิดช่องท็อคแบค = กลับมาใช้ปุ่มครึ่งวงกลม */
     .lv-chead { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 10px; min-width: 0; }
     .lv-chead b { font-size: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .lv-chead span { font-size: 15px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -428,7 +438,7 @@
     .lyc-row.title { color: var(--text-2); font-size: 15px; }
     .lyc-hint { font-size: 13px; color: var(--text-3); margin: 2px 0 8px; }
     @media (hover: hover) and (pointer: fine) {
-      body.lsh-pc .lv > .lv-keys { display: flex; grid-column: 1 / -1; grid-row: 4; gap: 18px; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
+      body.lsh-pc .lv > .lv-keys { display: flex; grid-column: 1 / -1; grid-row: 5; gap: 18px; padding: 6px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; }
       .lv-keys b { color: var(--text-2); font-weight: 600; margin-right: 4px; }
       body.lsh-pc .lv > #lvCtrl { bottom: 44px; }
     }
@@ -446,6 +456,7 @@
   <div class="lv-land" id="lvLand"></div>
   <div id="lvCtrl" class="lv-ctrl"></div>
   <div id="lvUndo"></div>
+  <div class="lv-panes" id="lvPanes" role="group" aria-label="ช่องที่แสดง"><span>แสดง</span><button type="button" data-a="pane" data-v="q">คิว</button><button type="button" data-a="pane" data-v="c">คอร์ด</button><button type="button" data-a="pane" data-v="t">ท็อคแบค</button></div>
   <div class="lv-split" data-s="l" aria-hidden="true"></div>
   <div class="lv-center" id="lvCenter"></div>
   <div class="lv-split" data-s="r" aria-hidden="true"></div>
@@ -973,9 +984,12 @@
     }
     // 3.2 โหมด PC: ช่องกลางแสดงคอร์ดของเพลงที่แตะในคิว (ไม่ได้เลือก = เพลงที่เล่นอยู่) · วาดใหม่เฉพาะเมื่อเพลง/คีย์/โหมดเปลี่ยน (ไม่เสียตำแหน่งเลื่อน)
     const pc = () => document.body.classList.contains('lsh-pc');
+    // 3.13: ช่องที่เปิดในโหมด PC (คิว q / คอร์ด c / ท็อคแบค t) · ต้องเหลืออย่างน้อย 1 ช่อง · จำในเครื่อง
+    const PANES = (() => { try { const v = JSON.parse(localStorage.getItem('lsh_pc_panes')); if (v && (v.q || v.c || v.t)) return { q: !!v.q, c: !!v.c, t: !!v.t }; } catch (e) {} return { q: true, c: true, t: true }; })();
+    const centerOn = () => pc() && PANES.c;
     function renderCenter(L) {
       const c = $('lvCenter'); if (!c) return;
-      if (!pc()) { if (c.dataset.sig) { c.innerHTML = ''; c.dataset.sig = ''; } return; }
+      if (!centerOn()) { if (c.dataset.sig) { c.innerHTML = ''; c.dataset.sig = ''; } return; }
       if (ui.cTab === 'ly') { renderLyc(c, L); return; }
       let id = Q.loaded ? expandedId(L) : null; if (id == null) { const p = playingOf(L); id = p && isSong(p) ? p.id : null; }
       const it = id != null ? L.find((x) => String(x.id) === String(id)) : null;
@@ -1131,7 +1145,7 @@
     }
     function lycStep(dir) { const it = lycSong(cur()); if (!it) return; const d = lycData(it); if (!d || !d.rows) return; lycGo(lycPos(it, d) + dir, d); }
     function lycBlank() { const it = lycSong(cur()); if (!it || !LY) return; if (!ui.lyMan) lycSetMan(true); const c = LY.st.cue || {}; LY.cue({ qid: it.id, line: String(c.qid) === String(it.id) && c.line != null ? c.line : -1, blank: !(c.blank && String(c.qid) === String(it.id)) }); }
-    const colsW = () => { const r = (pc() && document.getElementById('lvCenter')) || document.getElementById('lvRoot'); return (r && r.clientWidth) || window.innerWidth; };
+    const colsW = () => { const r = (centerOn() && document.getElementById('lvCenter')) || document.getElementById('lvRoot'); return (r && r.clientWidth) || window.innerWidth; };
     const colsSync = () => { ui.nc = window.lshCols ? window.lshCols.eff(colsW(), ui.fs) : 1; ui.cols2 = ui.nc >= 2; };
     const colsLbl = () => ui.nc + ' คอลัมน์ (แตะเพื่อสลับ)';
     const colsIc = () => IC['cols' + ui.nc] || IC.cols1;
@@ -1485,7 +1499,7 @@
         '<button type="button" class="lv-more" data-a="cmenu" data-id="' + esc(x.id) + '" aria-label="ตัวเลือกเพลง">' + IC.dots + '</button></div>' +
         (o.start && !guest && Q.quick ? '<button type="button" class="lv-qstart" data-a="next">' + IC.play + 'เริ่มเล่น</button>' : '');
       if (o.playing) h += '<div class="lv-prog" id="lvProg" style="display:none"><div class="tr"><i></i></div><div class="tm"><span class="qe">0:00</span><span class="qd">0:00</span></div></div>';
-      if (o.open && !pc()) h += expHtml(null, x.id, !!o.keep);   // โหมด PC: คอร์ดอยู่ช่องกลาง
+      if (o.open && !centerOn()) h += expHtml(null, x.id, !!o.keep);   // โหมด PC: คอร์ดอยู่ช่องกลาง (ปิดช่องคอร์ด = เปิดในการ์ดเหมือนมือถือ)
       return h + '</div>';
     }
     // 3.0: สี BPM เทียบเพลงก่อนหน้าในเซ็ตเดียวกัน · ต่างไม่เกิน 10 = เทา · ช้าลงเกิน 10 = ส้ม ↓ · เร็วขึ้นเกิน 10 = เขียว ↑ · เพลงแรกของโชว์/เซ็ต = เทา
@@ -1993,6 +2007,13 @@
         case 'qadd': openQAdd(); return true;
         case 'qopts': { const b = $('lvQOpts'); if (b) b.classList.toggle('hidden'); return true; }
         case 'cmenu': cardMenu(id); return true;
+        case 'pane': {   // 3.13: เปิด/ปิดช่อง (เหลืออย่างน้อย 1)
+          const v = el.dataset.v, next = Object.assign({}, PANES, { [v]: !PANES[v] });
+          if (!next.q && !next.c && !next.t) { lshToast('ต้องเปิดไว้อย่างน้อย 1 ช่อง', 'warn'); return true; }
+          Object.assign(PANES, next); lsSave('lsh_pc_panes', JSON.stringify(PANES));
+          panesApply(); dockTalk(); colsSync(); { const c = $('lvCenter'); if (c) { c.dataset.sig = ''; if (!centerOn()) c.innerHTML = ''; } } render(); onColsResize();
+          return true;
+        }
         case 'mdopen': openMd(); return true;
         case 'mdpick': { const o = ui.ov, x = lib().find((y) => String(y.id) === String(el.dataset.id)); if (o && o.kind === 'medley' && x) { o.parts.push({ songId: String(x.id), title: x.title || '', artist: x.artist && x.artist !== '-' ? x.artist : '', key: okKey(x.key) || 'C', secs: [] }); o.q = ''; mdLoadSecs(String(x.id)); renderMd(); } return true; }
         case 'mddel': { const o = ui.ov; if (o && o.kind === 'medley') { o.parts.splice(Number(el.dataset.k), 1); renderMd(); } return true; }
@@ -2024,7 +2045,7 @@
         case 'card': {   // เปิดการ์ดเดียวต่อครั้ง; แตะตัวเปิดซ้ำ = ย่อ
           const L = cur(), open = expandedId(L), it = itemById(id); if (!it) return true;
           if (String(keptId(L)) === String(id)) { ui.keep = null; renderList(); renderLand(); return true; }
-          ui.exId = String(open) === String(id) ? (pc() ? null : 'none') : id; renderList(); return true;   // โหมด PC: แตะซ้ำ = กลับไปตามเพลงที่เล่น
+          ui.exId = String(open) === String(id) ? (centerOn() ? null : 'none') : id; renderList(); return true;   // โหมด PC: แตะซ้ำ = กลับไปตามเพลงที่เล่น
         }
         case 'notev': { const xb = el.closest('.lv-exp'), it = xb ? itemById(xb.dataset.xid) : null, n = it ? notesOf(it).find((q) => q.id === el.dataset.n) : null; if (n) pop('โน้ตแปะของคุณ', '<span style="white-space:pre-wrap">' + esc(n.t) + '</span>', [{ t: 'ปิด', fn: closeOv }]); return true; }
         case 'copy': { const it = itemById(id); if (it) copyOf(it); return true; }
@@ -2158,10 +2179,25 @@
     root.addEventListener('pointerdown', swDown); window.addEventListener('pointermove', swMove); window.addEventListener('pointerup', swUp); window.addEventListener('pointercancel', swUp);
 
     // ===== 3.2 โหมด PC: ท็อคแบคเป็นช่องขวา · เส้นแบ่งลากปรับความกว้าง (จำในเครื่อง) · คีย์ลัด =====
-    function dockTalk() { if (!window.lshTalk) return; if (pc() && !guest) { if (!$('lvSide').firstChild) window.lshTalk.dock($('lvSide')); } else window.lshTalk.undock(); }
+    function dockTalk() {
+      document.body.classList.toggle('lsh-pc-notalk', pc() && !PANES.t);
+      if (!window.lshTalk) return; if (pc() && !guest && PANES.t) { if (!$('lvSide').firstChild) window.lshTalk.dock($('lvSide')); } else window.lshTalk.undock();
+    }
+    // คอลัมน์ของกริดตามช่องที่เปิด · เส้นแบ่งมีเฉพาะระหว่างช่องที่เปิดคู่กัน
+    function panesApply() {
+      const q = PANES.q, c = PANES.c, t = PANES.t, r = root;
+      r.classList.toggle('pq-off', !q); r.classList.toggle('pc-off', !c); r.classList.toggle('pt-off', !t);
+      const L = 'var(--lw, 340px)', R = 'var(--rw, 320px)';
+      const cols = q && c && t ? [L, '6px', 'minmax(0,1fr)', '6px', R] : q && c ? [L, '6px', 'minmax(0,1fr)', '0', '0'] : c && t ? ['0', '0', 'minmax(0,1fr)', '6px', R]
+        : q && t ? ['minmax(0,1fr)', '0', '0', '6px', R] : q ? ['minmax(0,1fr)', '0', '0', '0', '0'] : c ? ['0', '0', 'minmax(0,1fr)', '0', '0'] : ['0', '0', '0', '0', 'minmax(0,1fr)'];
+      r.style.gridTemplateColumns = pc() ? cols.join(' ') : '';
+      r.querySelector('.lv-split[data-s="l"]').classList.toggle('off', !(q && c));
+      r.querySelector('.lv-split[data-s="r"]').classList.toggle('off', !(t && (c || q)));
+      r.querySelectorAll('#lvPanes [data-v]').forEach((b) => { const on = PANES[b.dataset.v]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    }
     const lyOff = LY ? LY.on(() => { if (!disposed) renderCenter(cur()); }) : () => {};
     if (ui.lyMan && pc() && !guest && LY) LY.startCtl(me);
-    const onPc = () => { if (disposed) return; if (LY) { if (ui.lyMan && pc() && !guest) LY.startCtl(me); else LY.stopCtl(); } dockTalk(); colsSync(); const c = $('lvCenter'); if (c) { c.dataset.sig = ''; if (!pc()) c.innerHTML = ''; } render(); };
+    const onPc = () => { if (disposed) return; panesApply(); if (LY) { if (ui.lyMan && pc() && !guest) LY.startCtl(me); else LY.stopCtl(); } dockTalk(); colsSync(); const c = $('lvCenter'); if (c) { c.dataset.sig = ''; if (!pc()) c.innerHTML = ''; } render(); };
     window.addEventListener('lsh-pc', onPc);
     const PW = (() => { try { return JSON.parse(localStorage.getItem('lsh_pc_w')) || {}; } catch (e) { return {}; } })();
     const pwApply = () => { if (PW.l) root.style.setProperty('--lw', PW.l + 'px'); if (PW.r) root.style.setProperty('--rw', PW.r + 'px'); };
@@ -2227,6 +2263,7 @@
     const rq = window.__lshExpandReq; window.__lshExpandReq = null;
     if (rq && rq.qid) { ui.exId = rq.mode === 'none' ? 'none' : rq.qid; }
     bind();
+    panesApply();
     dockTalk();
     render();
   };
