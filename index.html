@@ -401,7 +401,24 @@
       }
       // บรรทัดเนื้อที่ตรงกับบรรทัดดิบ i (บรรทัดล่าสุดที่เริ่มก่อนหรือที่ i)
       function rowAt(rows, i) { let k = 0; for (let j = 0; j < rows.length; j++) { if (rows[j].i <= i) k = j; else break; } return k; }
-      return { bind: bind, unbind: unbind, st: st, controlled: controlled, mineCtl: mineCtl, startCtl: startCtl, stopCtl: stopCtl, cue: cue, load: load, rowAt: rowAt, dev: dev,
+      // 3.17: สิ่งที่จอเนื้อร้องแสดงตอนนี้ (จอจริง lyrics.html และพรีวิวในหน้า Live ใช้ตัวเดียวกัน) · d = ผลของ load() หรือ null ถ้ายังโหลดไม่เสร็จ · t0 = เวลาเริ่มนับเมื่อเพลงไม่มี startedAt
+      function view(p, d, t0) {
+        if (!p || p.type === 'dummy_start') return { msg: 'จอเนื้อร้อง', sub: 'รอเริ่มการแสดง…' };
+        if (p.type === 'break') return { msg: 'พักสักครู่', sub: '' };
+        if (p.type === 'dummy_end') return { msg: (window.lshPlain ? lshPlain(p.title) : p.title) || 'จบการแสดง', sub: '' };
+        const title = { title: p.title || '', sub: Array.isArray(p.parts) && p.parts.length ? p.parts.map((x) => x.title).join(' · ') : (p.artist && p.artist !== '-' ? p.artist : '') };
+        const ctl = controlled(), c = st.cue;
+        if (ctl && c && c.blank) return { blank: true, ctl: true };
+        if (!d || !d.rows.length) return Object.assign(title, { ctl: ctl });
+        if (ctl) {
+          if (!c || String(c.qid) !== String(p.id) || !(c.line >= 0)) return Object.assign(title, { ctl: true });
+          return { pos: rowAt(d.rows, c.line), ctl: true };
+        }
+        const t = Number(p.startedAt) > 0 ? Number(p.startedAt) : t0, sec = (Date.now() - t) / 1000;
+        if (sec < 4) return title;   // ขึ้นเพลงใหม่: โชว์ชื่อเพลงสั้นๆ ก่อน
+        return { pos: rowAt(d.rows, Math.floor(Math.min(0.999, sec / (d.dur || 240)) * d.N)) };
+      }
+      return { view: view, bind: bind, unbind: unbind, st: st, controlled: controlled, mineCtl: mineCtl, startCtl: startCtl, stopCtl: stopCtl, cue: cue, load: load, rowAt: rowAt, dev: dev,
         on: (fn) => { subs.push(fn); return () => { const i = subs.indexOf(fn); if (i >= 0) subs.splice(i, 1); }; } };
     })();
     // ===== 3.5: ลากไฟล์มาวางบนหน้า (โหมด PC) · หน้าที่รองรับตั้ง window.lshDropFile = (file) => … · เปลี่ยนหน้า = ล้าง =====
@@ -702,7 +719,7 @@
       TOURS.shell = { name: 'เมนูหลักของแอพ', cards: [
         { s: '.header-left .hdr-btn', t: 'เมนูหลัก', d: 'ปุ่มขีดสามขีดมุมบนซ้าย เปิดเมนูของแอพ: ลิสต์เพลง เพลงทั้งหมด ตั้งค่า วิธีใช้ และสลับโหมดกลางวัน/กลางคืน', m: M.btns([['☰ เมนู', '', 'ghost']]) },
         { s: 'nav', t: 'ปุ่มพลิกหน้า', d: 'หน้า Live แตะเพื่อพลิกไปหน้า Monitor (ดูคิวแบบสรุปตัวใหญ่) แตะอีกครั้งกลับมา Live · หน้าอื่นเป็นปุ่มกลับหน้าโฮม · ท็อคแบคอยู่ที่ปุ่มครึ่งวงกลมชิดขอบขวา', m: M.btns([['⇄ Monitor', '']]) },
-        { s: '#showTimerDisplay', t: 'ชื่อวงและจอยวง', d: 'ชิปกลางหัวจอแสดงวงที่คุณอยู่ แตะเพื่อเปิดแผง "วงของฉัน" สำหรับสลับวงหรือจอยวง', m: M.btns([['● ชื่อวง', '', 'ghost']]) },
+        { s: '#showTimerDisplay', t: 'ชื่อวงและจอยวง', d: 'ชิปกลางหัวจอแสดงวงที่คุณอยู่ · สลับวงหรือจอยวงได้ที่เมนู ☰ → "วงของฉัน / เปลี่ยนวง" (แตะชิปนี้ก็ได้)', m: M.btns([['● ชื่อวง', '', 'ghost']]) },
         { s: '#showTimerDisplay', t: 'นาฬิกานับถอยหลังของโชว์', d: 'เมื่อมีการตั้งเวลาโชว์ ชิปกลางหัวจอจะเปลี่ยนเป็นนาฬิกานับถอยหลัง บอกว่าเหลือเวลาอีกเท่าไหร่', m: '<div class="tm-t" style="text-align:center">1:24:05</div>' },
         { s: '#clockDisplay', t: 'นาฬิกาปัจจุบัน', d: 'มุมบนขวาแสดงเวลาตอนนี้ ดูได้โดยไม่ต้องควักโทรศัพท์ตัวอื่น', m: '<div class="tm-t" style="text-align:center">21:04:12</div>' }
       ] };
@@ -3170,6 +3187,7 @@
     </div>
     <div class="drawer-menu">
       <button id="menuRehearsal" class="menu-rehearsal" style="display:none" onclick="lshRehearsal.back()"><span>กลับเข้าห้องซ้อม</span><small class="mr-v"></small></button>
+      <button onclick="toggleDrawer(false);openBandPanel()">วงของฉัน / เปลี่ยนวง</button>
       <button onclick="menuAction('แฟ้มลิสต์เพลง')">แฟ้มลิสต์เพลง</button>
       <button onclick="menuAction('เพลงทั้งหมด')">ดูคอร์ด</button>
       <button onclick="menuAction('รายการเพลงรีเควส')">รายการเพลงรีเควส</button>
@@ -3304,7 +3322,7 @@
       <div class="lf-head"><button type="button" class="lf-back" id="bandPickBack">‹ กลับ</button><h3>เลือกวง</h3><span></span></div>
       <p class="lf-sub" id="bandPickSub">เลือกวงที่จะเล่นวันนี้</p>
       <div class="lf-group" id="bandPickList"></div>
-      <p class="lf-hint">สลับวงทีหลังได้ที่ชิปชื่อวงด้านบนของแอป</p>
+      <p class="lf-hint">สลับวงทีหลังได้ที่เมนู ☰ → วงของฉัน / เปลี่ยนวง</p>
     </div>
   </div>
 
@@ -3465,7 +3483,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '3.13.0';
+    const LSH_APP_VER = '3.18.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;

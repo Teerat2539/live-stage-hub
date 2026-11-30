@@ -71,23 +71,7 @@
     const offCue = LY.on(() => paint());
 
     // ===== ตำแหน่ง: PC คุมอยู่ = ตามที่ PC สั่ง · ไม่มี = เลื่อนเองตามเวลาเพลง =====
-    function view() {
-      const p = S.playing;
-      if (!p || p.type === 'dummy_start') return { msg: 'จอเนื้อร้อง', sub: 'รอเริ่มการแสดง…' };
-      if (p.type === 'break') return { msg: 'พักสักครู่', sub: '' };
-      if (p.type === 'dummy_end') return { msg: (window.lshPlain ? lshPlain(p.title) : p.title) || 'จบการแสดง', sub: '' };
-      const title = { title: p.title || '', sub: Array.isArray(p.parts) && p.parts.length ? p.parts.map((x) => x.title).join(' · ') : (p.artist && p.artist !== '-' ? p.artist : '') };
-      const ctl = LY.controlled(), c = LY.st.cue;
-      if (ctl && c && c.blank) return { blank: true, ctl: true };
-      const d = S.data; if (!d || !d.rows.length) return Object.assign(title, { ctl: ctl });
-      if (ctl) {
-        if (!c || String(c.qid) !== String(p.id) || !(c.line >= 0)) return Object.assign(title, { ctl: true });
-        return { pos: LY.rowAt(d.rows, c.line), ctl: true };
-      }
-      const t0 = Number(p.startedAt) > 0 ? Number(p.startedAt) : S.loadedAt, sec = (Date.now() - t0) / 1000;
-      if (sec < 4) return title;   // ขึ้นเพลงใหม่: โชว์ชื่อเพลงสั้นๆ ก่อน
-      return { pos: LY.rowAt(d.rows, Math.floor(Math.min(0.999, sec / (d.dur || 240)) * d.N)) };
-    }
+    const view = () => LY.view(S.playing, S.data, S.loadedAt);   // 3.17: ตัวเดียวกับพรีวิวบน PC
     const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     function fit(el, px) {   // ย่อให้พอดีบรรทัด (ถึง 60%) ไม่พอค่อยขึ้นบรรทัดใหม่
       el.classList.remove('wrap'); el.style.fontSize = px + 'px';
