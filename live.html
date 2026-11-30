@@ -844,12 +844,9 @@
         const oldId = ui.lastPlay, oi = oldId != null ? Q.songs.find((x) => String(x.id) === String(oldId)) : null;
         // ตามเพลงที่เล่น + กำลังดูคอร์ดเพลงที่เพิ่งจบอยู่: ค้างคอร์ดเพลงนั้นไว้ (เฉพาะเพลงล่าสุดเพลงเดียว) จนเพลงใหม่ถูกเลื่อนเกิน 30%
         const dl = dual();
+        const kOld = ui.keep;
         ui.keep = (!D && p && isSong(p) && oi && isSong(oi) && oi.status === 'played' && (dl || (ui.follow && (ui.exId == null || String(ui.exId) === String(oldId))))) ? oi.id : null;
-        ui.keepAt = Date.now();
-        if (dl && p && isSong(p)) {   // 3.15: เพลงใหม่เปิดรออยู่อีกฝั่ง → ฝั่งนั้นกลายเป็นฝั่งที่กำลังเล่น (ขยาย) ฝั่งเดิมค้างเพลงเก่าไว้
-          const oEl = $(ui.side === 'c2' ? 'lvCenter' : 'lvCenter2');
-          if (oEl && oEl.dataset.main === String(p.id)) { ui.side = ui.side === 'c2' ? 'c' : 'c2'; panesApply(); }
-        }
+        if (ui.keep == null || String(ui.keep) !== String(kOld)) ui.keepAt = Date.now();   // 3.21.2: เพลงเดิมที่ค้างอยู่แล้ว (จากตอนกดถัดไป) ไม่เริ่มนับ 15 วิ ใหม่
         if (ui.asOn && (ui.keep != null || dl)) asId = String(id);   // เลื่อนอัตโนมัติอยู่: ไม่หยุด เลื่อนต่อผ่านท้ายเพลงเก่าเข้าเพลงใหม่
         if (!D && ui.keep != null && !ui.asOn && !dl) setTimeout(() => newAtThird(id), 120);   // 3.15: ไม่ได้เลื่อนอัตโนมัติ: เลื่อนให้เห็นหัวเพลงใหม่ที่ 1/3 ของจอ (ยังเห็นท้ายเพลงเก่า)
         ui.lastPlay = id; if (ui.follow) ui.exId = null; if (!D && ui.keep == null) setTimeout(() => { const el = document.querySelector('#lvList .lv-card.playing, #lvList .lv-bar.cur'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); prefetch(); }
@@ -1071,9 +1068,18 @@
         return (kx ? [{ it: kx, kept: true, tag: 'kept' }] : []).concat([{ it: it, tag: tagOf(it) }]);
       };
       if (ui.cTab === 'ly') { renderLyc(prim, L); if (sec) chordPane(sec, single(), false); return; }
-      if (!sec) { chordPane(prim, single(), true); return; }
-      const pEl = ui.side === 'c2' ? c2 : c1, oEl = pEl === c1 ? c2 : c1;
+      if (!sec) { ui.cMain = undefined; chordPane(prim, single(), true); return; }
       const nx = L.find((x) => x.status === 'next' && isSong(x)) || null, main = P || nx;
+      {   // 3.21.2: เพลงหลักเปลี่ยน = สลับฝั่งทุกครั้ง (ฝั่งที่ย่ออยู่ขยายเป็นฝั่งกำลังเล่น · ฝั่งเดิมย่อและค้างเพลงที่จบ 15 วิ) · ตัดสินตอนวาด ไม่ขึ้นกับว่าคิวเปลี่ยนทางไหนก่อน
+        const mid = main ? String(main.id) : '';
+        if (ui.cMain !== undefined && mid && ui.cMain && mid !== ui.cMain) {
+          ui.side = ui.side === 'c2' ? 'c' : 'c2';
+          const old = find(ui.cMain); if (!D && P && old && isSong(old) && old.status === 'played') { ui.keep = old.id; ui.keepAt = Date.now(); }
+          panesApply();
+        }
+        if (mid) ui.cMain = mid;
+      }
+      const pEl = ui.side === 'c2' ? c2 : c1, oEl = pEl === c1 ? c2 : c1;
       const ex = find(expandedId(L)), exIt = ex && isSong(ex) && (!main || ex.id !== main.id) ? ex : null, kx = find(keptId(L));
       const other = kx || exIt || (P ? nx : null);
       chordPane(pEl, main ? [{ it: main, tag: tagOf(main) }] : [], pEl === c1);
@@ -2359,7 +2365,7 @@
     function panesApply() {
       const r = root;
       r.classList.toggle('pq-off', !PANES.q); r.classList.toggle('pb-off', !PANES.b); r.classList.toggle('pc-off', !PANES.c); r.classList.toggle('pc2-off', !PANES.c2); r.classList.toggle('pt-off', !PANES.t);
-      const cr = Math.max(0.3, Math.min(0.75, PW.cr || 0.6)), dl = PANES.c && PANES.c2 && ui.cTab !== 'ly';
+      const cr = 0.6, dl = PANES.c && PANES.c2 && ui.cTab !== 'ly';   // 3.21.2: ฝั่งกำลังเล่น 60% เสมอ
       const colOf = (k) => {
         if (!PANES[k]) return '0';
         if (!isFlex(k)) return (PW[WKEY[k]] || WDEF[WKEY[k]]) + 'px';
@@ -2411,7 +2417,7 @@
         showPrev(null);
         if (!isFlex(X)) PW[WKEY[X]] = Math.round(cl(wX, MINW, maxW));
         else if (!isFlex(Y)) PW[WKEY[Y]] = Math.round(cl(wY, MINW, maxW));
-        else { const tot = rx.width + ry.width, f = cl(wX / tot, MINW / tot, 1 - MINW / tot); PW.cr = ui.side === X ? f : 1 - f; }   // คอร์ด | คอร์ด 2: ปรับสัดส่วน
+        else return;   // คอร์ด | คอร์ด 2: ล็อก 60/40 (ลากได้แค่เพื่อปิดช่อง)
         panesApply();
       };
       const up = () => {
