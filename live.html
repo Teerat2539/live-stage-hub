@@ -460,8 +460,7 @@
     /* 3.17: พรีวิวจอเนื้อร้อง (ตัวคำนวณเดียวกับจอจริง) */
     .lyc-prev { position: relative; width: min(100%, 380px); aspect-ratio: 16 / 9; background: #000; color: #fff; border-radius: 10px; overflow: hidden; margin: 0 0 6px; container-type: inline-size; display: flex; flex-direction: column; justify-content: center; gap: 1.6cqw; padding: 0 4cqw; }
     .lyc-prev .lp { text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.25; min-height: 1.25em; }
-    .lyc-prev .lp.prev { font-size: 3.9cqw; color: rgba(255,255,255,.35); font-weight: 600; } .lyc-prev .lp.cur { font-size: 7cqw; }
-    .lyc-prev .lp.nx { font-size: 4.8cqw; color: rgba(255,255,255,.6); font-weight: 600; } .lyc-prev .lp.nx2 { font-size: 4.2cqw; color: rgba(255,255,255,.42); font-weight: 600; }
+    .lyc-prev .lp.prev, .lyc-prev .lp.nx { font-size: 4.1cqw; color: rgba(255,255,255,.38); font-weight: 600; } .lyc-prev .lp.cur { font-size: 7cqw; font-weight: 800; }   /* 3.22: 3 บรรทัดเหมือนจอจริง */
     .lyc-prev .lp.inst { font-style: italic; font-weight: 500; } .lyc-prev .lp.div { color: #f5a524; }
     .lyc-prev .lpt { text-align: center; } .lyc-prev .lpt b { display: block; font-size: 8cqw; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lyc-prev .lpt span { display: block; font-size: 4.2cqw; color: rgba(255,255,255,.6); margin-top: 1.4cqw; }
     .lyc-prev .lpt.msg b { font-size: 6cqw; color: rgba(255,255,255,.75); }
@@ -1217,7 +1216,7 @@
       const sig = JSON.stringify([v.msg, v.sub, v.title, v.pos, v.blank, rows.length]); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
       if (v.blank) { el.innerHTML = ''; return; }
       if (v.pos == null) { el.innerHTML = '<div class="lpt' + (v.msg ? ' msg' : '') + '"><b>' + esc(v.msg || v.title) + '</b>' + (v.sub ? '<span>' + esc(v.sub) + '</span>' : '') + '</div>'; return; }
-      el.innerHTML = ['prev', 'cur', 'nx', 'nx nx2'].map((cl, k) => { const r = rows[v.pos - 1 + k]; return '<div class="lp ' + cl + (r ? (r.kind === 'inst' ? ' inst' : r.kind === 'div' ? ' div' : '') : '') + '">' + (r ? esc(r.kind === 'div' ? '— ' + r.t + ' —' : r.t) : '') + '</div>'; }).join('');
+      el.innerHTML = ['prev', 'cur', 'nx'].map((cl, k) => { const r = rows[v.pos - 1 + k]; return '<div class="lp ' + cl + (r ? (r.kind === 'inst' ? ' inst' : r.kind === 'div' ? ' div' : '') : '') + '">' + (r ? esc(r.kind === 'div' ? '— ' + r.t + ' —' : r.t) : '') + '</div>'; }).join('');
     }
     function renderLyc(c, L) {
       const it = lycSong(L), d = it ? lycData(it) : null, cu = (LY && LY.st.cue) || {}, ctl = lycCtl();

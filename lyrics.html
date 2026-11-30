@@ -6,15 +6,13 @@
   <title>Live Stage Hub - จอเนื้อร้อง</title>
   <link rel="stylesheet" href="style.css">
   <style>
-    /* 3.3: จอเนื้อร้องสำหรับลูกค้า (ทีวี / iPad) · เนื้ออย่างเดียว พื้นดำ · บรรทัดก่อนหน้า + ที่กำลังร้อง + อีก 2 บรรทัด */
+    /* 3.3: จอเนื้อร้องสำหรับลูกค้า (ทีวี / iPad) · เนื้ออย่างเดียว พื้นดำ · 3.22: 3 บรรทัด = ร้องไปแล้ว (เทา) · กำลังร้อง (ขาว ใหญ่สุด) · ถัดไป (เทา) */
     .ly { position: fixed; inset: 0; z-index: 30; background: #000; color: #fff; display: flex; flex-direction: column; justify-content: center; align-items: stretch; padding: 4vh 5vw; overflow: hidden; user-select: none; -webkit-user-select: none; cursor: default; }
-    .ly-lines { display: flex; flex-direction: column; align-items: center; gap: 2.2vh; }
+    .ly-lines { display: flex; flex-direction: column; align-items: center; gap: 3.2vh; }
     .ly-l { width: 100%; text-align: center; white-space: nowrap; line-height: 1.25; font-weight: 700; min-height: 1.25em; }
     .ly-l.wrap { white-space: normal; }
-    .ly-l.prev { color: rgba(255,255,255,.35); font-weight: 600; }
-    .ly-l.cur { color: #fff; }
-    .ly-l.nx { color: rgba(255,255,255,.6); font-weight: 600; }
-    .ly-l.nx2 { color: rgba(255,255,255,.42); font-weight: 600; }
+    .ly-l.prev, .ly-l.nx { color: rgba(255,255,255,.38); font-weight: 600; }
+    .ly-l.cur { color: #fff; font-weight: 800; }
     .ly-l.inst { font-style: italic; font-weight: 500; letter-spacing: .5px; }
     .ly-l.div { color: #f5a524; font-weight: 600; }
     .ly-l.in { animation: lyIn .28s ease-out; }
@@ -37,7 +35,7 @@
 <body>
 
 <div class="ly title-on" id="lyRoot">
-  <div class="ly-lines"><div class="ly-l prev" id="ly0"></div><div class="ly-l cur" id="ly1"></div><div class="ly-l nx" id="ly2"></div><div class="ly-l nx nx2" id="ly3"></div></div>
+  <div class="ly-lines"><div class="ly-l prev" id="ly0"></div><div class="ly-l cur" id="ly1"></div><div class="ly-l nx" id="ly2"></div></div>
   <div class="ly-title msg" id="lyTitle"><b>จอเนื้อร้อง</b><span>รอเพลงที่กำลังเล่น…</span></div>
   <div class="ly-dot" id="lyDot"><i></i><span>เลื่อนอัตโนมัติ</span></div>
   <div class="ly-bar hidden" id="lyBar"><button type="button" data-a="exit">ออก</button><button type="button" data-a="fs">เต็มจอ</button></div>
@@ -94,12 +92,14 @@
         S.lastPos = null; return;
       }
       if (v.blank) return;
-      const rows = S.data.rows, base = Math.min(window.innerWidth * 0.07, window.innerHeight * 0.11), scale = [0.55, 1, 0.68, 0.6];
-      [0, 1, 2, 3].forEach((k) => {
+      const rows = S.data.rows, base = Math.min(window.innerWidth * 0.07, window.innerHeight * 0.11), scale = [0.58, 1, 0.58];
+      let curPx = base;
+      [1, 0, 2].forEach((k) => {   // วาดบรรทัดกลางก่อน: บรรทัดเทาเล็กกว่าบรรทัดกลางเสมอ (ไม่เกิน 70%) แม้บรรทัดกลางยาวจนต้องย่อ
         const el = $('ly' + k), row = rows[v.pos - 1 + k];
-        el.className = 'ly-l ' + ['prev', 'cur', 'nx', 'nx nx2'][k] + (row ? ' ' + (row.kind === 'inst' ? 'inst' : row.kind === 'div' ? 'div' : '') : '');
+        el.className = 'ly-l ' + ['prev', 'cur', 'nx'][k] + (row ? ' ' + (row.kind === 'inst' ? 'inst' : row.kind === 'div' ? 'div' : '') : '');
         el.textContent = row ? (row.kind === 'div' ? '— ' + row.t + ' —' : row.t) : '';
-        fit(el, Math.round(base * scale[k]));
+        fit(el, k === 1 ? Math.round(base) : Math.round(Math.min(base * scale[k], curPx * 0.7)));
+        if (k === 1) curPx = parseFloat(el.style.fontSize) || base;
         if (prevPos != null && prevPos !== v.pos) { void el.offsetWidth; el.classList.add('in'); }
       });
       S.lastPos = v.pos;
