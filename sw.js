@@ -24,12 +24,12 @@ self.addEventListener('fetch', (e) => {
   }));
 });
 
-// 3.19: แจ้งเตือนท็อคแบค (Web Push จาก push-worker) · เปิดแอปค้างหน้าจออยู่ = ไม่เด้ง (มีแถบในแอปแล้ว)
+// 3.19: แจ้งเตือนท็อคแบค (Web Push จาก push-worker) · 3.19.2: badge = แท่งเสียงสีขาวพื้นโปร่ง (ไอคอนแถบสถานะ Android ใช้แค่รูปทรง) · เปิดแอปค้างหน้าจออยู่ = ไม่เด้ง (มีแถบในแอปแล้ว)
 self.addEventListener('push', (e) => {
   let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
     if (cs.some((c) => c.visibilityState === 'visible' && c.focused)) return;
-    return self.registration.showNotification(d.title || 'ท็อคแบคใหม่', { body: d.body || '', tag: d.tag || 'lsh-tb', icon: 'icon-192.png', badge: 'icon-192.png', data: { tb: 1 } });
+    return self.registration.showNotification(d.title || 'ท็อคแบคใหม่', { body: d.body || '', tag: d.tag || 'lsh-tb', icon: 'icon-192.png', badge: 'badge-96.png', data: { tb: 1 } });
   }));
 });
 self.addEventListener('notificationclick', (e) => {   // แตะแจ้งเตือน = เปิดแอปที่หน้าต่างท็อคแบค
