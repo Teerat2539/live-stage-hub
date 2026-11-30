@@ -1,41 +1,55 @@
-// Service worker: ไฟล์ของแอปเองโหลดจากเน็ตก่อนเสมอ (อัปเดตเห็นทันที) และเก็บสำเนาไว้ในเครื่อง
-// เน็ตช้าเกิน 4 วินาทีหรือหลุด → ใช้สำเนาในเครื่องแทน · ข้อมูลเรียลไทม์จาก Firebase ไม่ผ่านตัวนี้
-const CACHE = 'lsh-files';
-const SLOW_MS = 4000;
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
-self.addEventListener('fetch', (e) => {
-  const req = e.request;
-  const url = new URL(req.url);
-  if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('version.json')) return;
-  // no-cache: ถามเซิร์ฟเวอร์ทุกครั้งว่าไฟล์เปลี่ยนไหม (ไม่เปลี่ยนก็ได้ 304 เร็ว) กันได้ style.css เก่าจากแคชเบราว์เซอร์หลังอัปเดต
-  // เปิดหน้าแอปใช้คำขอเดิม (redirect ของโฮสต์ต้องให้เบราว์เซอร์จัดการเอง)
-  const net = fetch(req.mode === 'navigate' ? req : new Request(req.url, { cache: 'no-cache' })).then((res) => {
-    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-    return res;
-  });
-  const cached = () => caches.match(req);   // ไม่ ignoreSearch: ลิงก์ ?v= ของปุ่มอัปเดตต้องได้ไฟล์ใหม่ ไม่ใช่สำเนาเก่า
-  e.respondWith(new Promise((resolve, reject) => {
-    let done = false;
-    const use = (r) => { if (!done && r) { done = true; resolve(r); } };
-    const t = setTimeout(() => cached().then(use), SLOW_MS);
-    net.then((r) => { clearTimeout(t); use(r); })
-      .catch(() => { clearTimeout(t); cached().then((r) => r ? use(r) : (!done && reject(new Error('offline')))); });
-  }));
+/* GigFlow service worker — ให้ติดตั้งเป็นแอปได้ และเปิดใช้งานได้แม้ออฟไลน์
+   - หน้าแอป (index.html): โหลดจากเน็ตก่อน → ได้เวอร์ชันล่าสุดเสมอ, ถ้าออฟไลน์ใช้สำเนาในเครื่อง
+   - ไลบรารี/ฟอนต์/ไอคอน: ใช้สำเนาในเครื่องทันที แล้วอัปเดตเบื้องหลัง
+   - ไม่แตะคำขอล็อกอินและข้อมูล (Google Sign-In, Google Drive, Routes API) */
+const CACHE = 'gigflow-cache-v3';
+const CORE = ['./', './index.html', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const CACHEABLE_HOSTS = ['unpkg.com', 'cdn.tailwindcss.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 
-// 3.19: แจ้งเตือนท็อคแบค (Web Push จาก push-worker) · เปิดแอปค้างหน้าจออยู่ = ไม่เด้ง (มีแถบในแอปแล้ว)
-self.addEventListener('push', (e) => {
-  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    if (cs.some((c) => c.visibilityState === 'visible' && c.focused)) return;
-    return self.registration.showNotification(d.title || 'ท็อคแบคใหม่', { body: d.body || '', tag: d.tag || 'lsh-tb', icon: 'icon-192.png', badge: 'icon-192.png', data: { tb: 1 } });
-  }));
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
-self.addEventListener('notificationclick', (e) => {   // แตะแจ้งเตือน = เปิดแอปที่หน้าต่างท็อคแบค
-  e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
-    const c = cs[0]; if (c) { c.postMessage({ lsh: 'tb' }); return c.focus(); }
-    return self.clients.openWindow('./?tb=1');
-  }));
+
+self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
+
+self.addEventListener('fetch', (e) => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  const sameOrigin = url.origin === self.location.origin;
+
+  if (sameOrigin && url.pathname.startsWith('/__/')) return;                 // ไฟล์ระบบของ Firebase Hosting
+
+  // หน้าแอป: network-first
+  if (req.mode === 'navigate' || (sameOrigin && (url.pathname.endsWith('/') || url.pathname.endsWith('.html')))) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok && req.cache !== 'no-store') { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req).then((r) => r || caches.match('./index.html')))
+    );
+    return;
+  }
+
+  // ไฟล์ของแอป + ไลบรารีจาก CDN: stale-while-revalidate
+  if (sameOrigin || CACHEABLE_HOSTS.includes(url.hostname)) {
+    e.respondWith(
+      caches.open(CACHE).then((c) =>
+        c.match(req).then((hit) => {
+          const net = fetch(req).then((res) => { if (res.ok || res.type === 'opaque') c.put(req, res.clone()); return res; }).catch(() => hit);
+          return hit || net;
+        })
+      )
+    );
+  }
 });
