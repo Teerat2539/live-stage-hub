@@ -845,6 +845,7 @@
         // ตามเพลงที่เล่น + กำลังดูคอร์ดเพลงที่เพิ่งจบอยู่: ค้างคอร์ดเพลงนั้นไว้ (เฉพาะเพลงล่าสุดเพลงเดียว) จนเพลงใหม่ถูกเลื่อนเกิน 30%
         const dl = dual();
         ui.keep = (!D && p && isSong(p) && oi && isSong(oi) && oi.status === 'played' && (dl || (ui.follow && (ui.exId == null || String(ui.exId) === String(oldId))))) ? oi.id : null;
+        ui.keepAt = Date.now();
         if (dl && p && isSong(p)) {   // 3.15: เพลงใหม่เปิดรออยู่อีกฝั่ง → ฝั่งนั้นกลายเป็นฝั่งที่กำลังเล่น (ขยาย) ฝั่งเดิมค้างเพลงเก่าไว้
           const oEl = $(ui.side === 'c2' ? 'lvCenter' : 'lvCenter2');
           if (oEl && oEl.dataset.main === String(p.id)) { ui.side = ui.side === 'c2' ? 'c' : 'c2'; panesApply(); }
@@ -1090,6 +1091,7 @@
       c.innerHTML = (tabs ? ctabs() : '') + items.map((z) => z.kept ? '<div class="lv-ckept">' + head(z) + expHtml(null, z.it.id, true) + '</div>' : head(z) + expHtml(null, z.it.id, false)).join('');
       c.querySelectorAll('.lv-exp[data-xid]').forEach((box) => { const z = itemById(box.dataset.xid); if (z) fillChords(box, z); }); reuse = null;
       c.scrollTop = reset ? 0 : top; c.dataset.main = ids[ids.length - 1];
+      if (reset && c.animate && !window.lshCalm()) c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });   // 3.20
     }
     // เพลงที่เพิ่งจบแต่ยังค้างคอร์ดไว้: ใช้ได้เมื่อเปิด "ตามเพลงที่เล่น", เพลงที่เล่นอยู่กำลังเปิดคอร์ดอยู่, และเพลงนั้นยังเป็น "เล่นแล้ว"
     function newAtThird(id) {
@@ -1273,7 +1275,7 @@
       const ex = document.querySelector('.lv-exp'), xid = ex ? ex.dataset.xid : null;
       if (xid !== ui.tId) { ui.tId = xid; ui.tOpen = false; }   // เปลี่ยนเพลง → แถบเครื่องมือกลับไปซ่อน
       document.querySelectorAll('.lv-exp').forEach((e) => e.classList.toggle('tools-open', !!ui.tOpen));
-      if (r && !document.getElementById('lvFullX')) { const x = document.createElement('button'); x.type = 'button'; x.id = 'lvFullX'; x.className = 'lv-fullx'; x.setAttribute('aria-label', 'ออกจากเต็มจอ'); x.title = 'ออกจากเต็มจอ'; x.innerHTML = IC.fullx; x.onclick = () => setFull(false); r.appendChild(x); }
+      if (r && !document.getElementById('lvFullX')) { const x = document.createElement('button'); x.type = 'button'; x.id = 'lvFullX'; x.className = 'lv-fullx'; x.setAttribute('aria-label', 'ออกจากเต็มจอ'); x.title = 'ออกจากเต็มจอ'; x.innerHTML = IC.fullx; x.onclick = () => (window.lshVT ? lshVT(() => setFull(false)) : setFull(false)); r.appendChild(x); }
     }
     function setFull(v) {
       v = !!v; if (ui.full === v) return; ui.full = v; lsSave('lsh_live_full', v ? '1' : '0');
@@ -1404,7 +1406,7 @@
     // ===== ตัวจับเวลาทุกวินาที: นับถอยหลังรอส่ง / ปุ่มบันทึกกระพริบ / แถบเวลาเพลง =====
     function tick() {
       if (ui.cTab === 'ly' && centerOn()) lycPrevPaint();
-      if (ui.keep != null && dual() && !ui.asOn) { const p = playingOf(cur()), dur = p && window.lshAutoAdv && window.lshAutoAdv.durationOf ? Number(window.lshAutoAdv.durationOf(p)) || 240 : 240; if (p && p.startedAt && Date.now() - p.startedAt >= dur * 300) keepRelease(); }
+      if (ui.keep != null && dual() && Date.now() - (ui.keepAt || 0) >= 15000) keepRelease();   // 3.20: คอร์ด 2 ช่อง: เพลงที่เพิ่งจบค้างฝั่งย่อ 15 วิ แล้วเปลี่ยนเป็นเพลงถัดไป
       if (disposed) return;
       if (pending && !pending.sending) renderCtrl();
       updateProg();
@@ -1653,6 +1655,10 @@
         h += '<div class="lv-grp" style="color:var(--text-3)">ลบแล้ว · กู้กลับได้</div>';
         rem.forEach((x) => { h += '<div class="lv-card removed" style="--c:' + setCls(x) + '"><div class="lv-main">' + bodyOf(x) + (guest ? '' : '<button type="button" class="lv-rest" style="color:var(--c-ff8d8d)" data-a="qrest" data-id="' + esc(x.id) + '">' + IC.undo + ' กู้คืน</button>') + '</div></div>'; });
       }
+      const plNow = pl ? String(pl.id) : '', anim = !!ui.animPl && ui.animPl !== plNow && !window.lshCalm() && !!el.animate;   // 3.20: เปลี่ยนเพลง = การ์ดเลื่อนนุ่มๆ
+      const before = anim ? new Map([...el.querySelectorAll('[data-id]')].filter((e) => e.parentElement === el || e.parentElement.id === 'lvSort').map((e) => [e.dataset.id, e.getBoundingClientRect().top])) : null;
+      const oldPl = anim ? el.querySelector('.lv-card.playing') : null, oldPlBox = oldPl ? { top: oldPl.offsetTop, h: oldPl.offsetHeight, w: oldPl.offsetWidth, l: oldPl.offsetLeft } : null;
+      ui.animPl = plNow;
       const sc = el.closest('.lv-scroll'), top0 = sc ? sc.scrollTop : 0, at = sc && sc.scrollTop > 0 ? [...el.querySelectorAll('.lv-exp[data-xid]')].map((e) => ({ id: e.dataset.xid, y: e.getBoundingClientRect().top, b: e.getBoundingClientRect().bottom })).filter((x) => x.b > sc.getBoundingClientRect().top) : [];
       reuse = keepBodies(el); el.innerHTML = h;
       el.querySelectorAll('.lv-exp[data-xid]').forEach((box) => { const it = itemById(box.dataset.xid); if (it) fillChords(box, it); }); reuse = null;
@@ -1660,6 +1666,15 @@
       for (const x of at) {   // 3.14: คอร์ดที่กำลังอ่านอยู่ไม่ขยับ แม้หัวการ์ดเปลี่ยนขนาด (เปลี่ยนเพลง/คิวอัปเดต)
         const e = el.querySelector('.lv-exp[data-xid="' + CSS.escape(x.id) + '"]'); if (!e) continue;
         sc.scrollTop += e.getBoundingClientRect().top - x.y; if (ui.asOn) asPos = sc.scrollTop; break;
+      }
+      if (anim) {
+        [...el.querySelectorAll('[data-id]')].filter((e) => e.parentElement === el || e.parentElement.id === 'lvSort').forEach((e) => { const y0 = before.get(e.dataset.id); if (y0 == null) return; const dy = y0 - e.getBoundingClientRect().top; if (Math.abs(dy) > 1) e.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,1.1,.5,1)' }); });
+        if (oldPl && oldPlBox && !el.querySelector('.lv-card[data-id="' + CSS.escape(oldPl.dataset.id) + '"]')) {   // เพลงที่จบ: จางและลอยขึ้นหายไป
+          const g = oldPl.cloneNode(true); Object.assign(g.style, { position: 'absolute', left: oldPlBox.l + 'px', top: oldPlBox.top + 'px', width: oldPlBox.w + 'px', margin: 0, pointerEvents: 'none', zIndex: 2 });
+          if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+          el.appendChild(g); g.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-16px) scale(.96)' }], { duration: 380, easing: 'ease-in' }).finished.then(() => g.remove(), () => g.remove());
+        }
+        const np = el.querySelector('.lv-card.playing'); if (np) np.animate([{ transform: 'scale(.97)' }, { transform: 'scale(1.025)', offset: .6 }, { transform: 'none' }], { duration: 480, easing: 'ease-out' });   // เพลงใหม่ขยายขึ้น
       }
       const box = $('lvSort');
       if (box && !guest && window.lshDnD) window.lshDnD.make(box, { group: { name: 'lvq', pull: false, put: ['lvb'] }, handle: '.lv-grip', draggable: '.mv', delay: 0, ghostClass: 'lv-sort-ghost', onAdd: (e) => {
@@ -2093,7 +2108,7 @@
     let keepRaf = 0;
     function keepCheck() {
       keepRaf = 0;
-      if (ui.keep == null) return;
+      if (ui.keep == null || dual()) return;   // คอร์ด 2 ช่องใช้เวลา 15 วิ แทนการเลื่อน
       const L = cur(), p = playingOf(L);
       if (keptId(L) == null || !p) { keepRelease(); return; }
       const pe = visExps().find((e) => String(e.dataset.xid) === String(p.id)); if (!pe) return;

@@ -219,7 +219,7 @@
   <script>
     window.initMonitorPageModule = function() {
       let currentQueue = [];
-      let lastNextSongId = null;
+      let lastNextSongId = null, animPl;   // animPl: 3.20 เพลงที่เล่นตอนวาดครั้งก่อน (เปิดหน้าใหม่ไม่เล่นแอนิเมชัน)
       let lastBrkPlayId;   // พักคุยที่กำลังเล่นรอบก่อน (undefined = ยังไม่เคยประมวลผล ไม่กะพริบตอนเปิดหน้า)
       let lastMedPlayId;   // เมดเลย์ที่กำลังเล่นรอบก่อน (undefined = ยังไม่เคยประมวลผล ไม่กะพริบตอนเปิดหน้า)
 
@@ -346,6 +346,15 @@
         const esc2 = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
         // แถบบน: กำลังเล่น + ตำแหน่งในโชว์
+        {   // 3.20: เปลี่ยนเพลง = แถบกำลังเล่นเลื่อนขึ้น · การ์ดถัดไปเลื่อนเข้าจากขวา
+          const pk = playing ? String(playing.id || playing.title) : '';
+          if (animPl !== undefined && animPl !== pk && !(window.lshCalm && lshCalm())) {
+            const a = $m('mnNow'), b = $m('nextSongCardBox');
+            if (a && a.animate) a.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.3,1.3,.5,1)' });
+            if (b && b.animate) b.animate([{ opacity: 0, transform: 'translateX(40px) scale(.98)' }, { opacity: 1, transform: 'none' }], { duration: 480, easing: 'cubic-bezier(.3,1.2,.5,1)' });
+          }
+          animPl = pk;
+        }
         $m('mPlayingTitle').textContent = playing ? plainTitle(playing) : '-';
         $m('mnNow').classList.toggle('is-live', isSong(playing));
         const songs = queueData.filter(x => x.status !== 'removed' && isSong(x));

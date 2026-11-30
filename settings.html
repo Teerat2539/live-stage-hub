@@ -11,6 +11,7 @@
     <div class="sx-g">
       <div class="sx-r"><span>โหมดสี</span><div class="sx-seg" id="sxTheme" role="radiogroup" aria-label="โหมดสี"><button type="button" data-t="light">สว่าง</button><button type="button" data-t="dark">มืด</button><button type="button" data-t="system">ตามเครื่อง</button></div></div>
       <button type="button" class="sx-r" onclick="switchSettingsTab('display')"><span>ธีมสีและฟอนต์</span><em id="sxThemeV"></em><i>›</i></button>
+      <div class="sx-r"><span>ลดการเคลื่อนไหว <small>ปิดพลิกการ์ดและแอนิเมชัน</small></span><label class="switch"><input type="checkbox" id="sxCalm" onchange="localStorage.setItem('lsh_motion', this.checked ? 'calm' : '');window.lshCalmSync&&lshCalmSync()"><span class="slider"></span></label></div>
       <div class="sx-r"><span>โหมด PC <small>จอกว้าง: Live 3 ช่อง</small></span><div class="sx-seg" id="pcmSeg" role="radiogroup" aria-label="โหมด PC"><button type="button" data-v="auto">อัตโนมัติ</button><button type="button" data-v="on">เปิด</button><button type="button" data-v="off">ปิด</button></div></div>
     </div>
     <div class="sx-h">ท็อคแบค <small>ใช้กับเครื่องนี้เท่านั้น</small></div>
@@ -350,6 +351,7 @@
         if (window.lshPC) $s('pcmSeg').querySelectorAll('button').forEach((b) => { const on = b.dataset.v === lshPC.mode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
         $s('tbnSound').checked = !window.lshTbNotify || localStorage.getItem(window.lshTbNotify.soundKey) !== '0';
         if (window.lshPush) window.lshPush.paint();   // 3.19
+        if ($s('sxCalm')) $s('sxCalm').checked = !!(window.lshCalm && lshCalm());   // 3.20
         try { $s('tbnVoice').checked = !!(JSON.parse(localStorage.getItem('lsh_tb_sound')) || {}).on; } catch (e) {}
       };
       $s('sxTheme').onclick = (e) => { const b = e.target.closest('button'); if (b && window.lshLanding) { lshLanding.setTheme(b.dataset.t); paint(); } };

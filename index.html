@@ -3482,7 +3482,7 @@
     <div class="header-right">
       <span id="clockDisplay" class="hdr-clock">00:00:00</span>
       <span id="userEmojiDisplay" class="hdr-hidden">👤</span>
-      <button type="button" id="hdrFull" class="hdr-btn hdr-fs" aria-label="เต็มจอ" onclick="if (document.body.classList.contains('lsh-page-monitor')) lshMonFull(); else if (window.lshLiveFull) lshLiveFull.set(true);"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button type="button" id="hdrFull" class="hdr-btn hdr-fs" aria-label="เต็มจอ" onclick="lshVT(function () { if (document.body.classList.contains('lsh-page-monitor')) lshMonFull(); else if (window.lshLiveFull) lshLiveFull.set(true); })"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
   </header>
 
@@ -3493,9 +3493,8 @@
 
   <!-- Footer Navigation 12% -->
   <nav>
-    <button id="nav-flip" onclick="lshFlip()" aria-label="พลิกไปหน้า Monitor">
-      <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13l-3-3M20 15H7l3 3"/></svg></span>
-      <span class="nav-label">Monitor</span>
+    <button id="nav-flip" onclick="lshFlip()" aria-label="สลับไปหน้า Monitor">
+      <span class="nav-seg" aria-hidden="true"><i class="nav-seg-th"></i><span class="s-mon">Monitor</span><span class="s-live">Live</span></span>
     </button>
     <button id="nav-home" style="display:none" onclick="setActiveNav('live')" aria-label="หน้าโฮม">
       <span class="nav-ico"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></span>
@@ -3586,7 +3585,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '3.19.2';
+    const LSH_APP_VER = '3.21.1';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -3654,7 +3653,7 @@
           document.body.classList.toggle('lsh-page-monitor', page === 'monitor');
           document.body.classList.toggle('lsh-mon-full', page === 'monitor' && localStorage.getItem('lsh_mon_full') === '1');   // 3.0: Monitor เต็มจอ (จำในเครื่อง)
           document.body.classList.toggle('lsh-page-live', page === 'live');
-          { const f = document.getElementById('nav-flip'), to = page === 'monitor' ? 'Live' : 'Monitor'; if (f) { f.querySelector('.nav-label').textContent = to; f.setAttribute('aria-label', 'พลิกไปหน้า ' + to); } }
+          { const f = document.getElementById('nav-flip'), to = page === 'monitor' ? 'Live' : 'Monitor'; if (f) f.setAttribute('aria-label', 'สลับไปหน้า ' + to); }   // 3.20: สวิตช์ Monitor | Live (ปุ่มนิ่งอยู่ฝั่งหน้าที่เปิด)
           if (page !== 'live') document.body.classList.remove('lsh-page-quick');   // 2.7: Quick Live ซ่อนแถบเมนูล่างเฉพาะในหน้า Live
           document.body.classList.toggle('lsh-page-lyrics', page === 'lyrics');   // 3.3: จอเนื้อร้อง (ไม่มีแถบบน/ล่าง)
           document.body.classList.toggle('lsh-page-rehearsal', page === 'rehearsal');   // 2.3: โหมดซ้อม — ไม่มีแถบเมนูล่าง   // 2.0: Live หมุนแนวนอนได้ (ดูคอร์ดอย่างเดียว)
@@ -4598,7 +4597,28 @@
     // 3.0: ปุ่มพลิกที่แถบล่าง: Live ⇄ Monitor
     // 3.0: หน้า Monitor เต็มจอ = ซ่อนแถบล่าง (ปุ่ม ⛶ ที่หัวแอป กดซ้ำเพื่อออก)
     window.lshMonFull = function() { const on = !document.body.classList.contains('lsh-mon-full'); document.body.classList.toggle('lsh-mon-full', on); try { localStorage.setItem('lsh_mon_full', on ? '1' : '0'); } catch (e) {} };
-    window.lshFlip = function() { setActiveNav(document.body.classList.contains('lsh-page-monitor') ? 'live' : 'monitor'); };
+    // 3.20: ลดการเคลื่อนไหว (ตั้งค่า > การแสดงผล · เครื่องตั้งลดการเคลื่อนไหวไว้ = เปิดเอง)
+    window.lshCalm = function() { try { return localStorage.getItem('lsh_motion') === 'calm' || !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } };
+    window.lshCalmSync = function() { document.body.classList.toggle('lsh-calm', window.lshCalm()); };
+    window.lshCalmSync();
+    // 3.21: เข้า/ออกเต็มจอแบบนุ่ม (View Transitions: แถบบนเลื่อนขึ้น แถบล่างเลื่อนลง เนื้อหาขยายตาม) · เครื่องเก่า/ลดการเคลื่อนไหว = เปลี่ยนทันที
+    window.lshVT = function(fn) { if (!document.startViewTransition || window.lshCalm()) { fn(); return; } try { document.startViewTransition(fn); } catch (e) { fn(); } };
+    // 3.20: สลับ Monitor ↔ Live = พลิกการ์ดหน้า-หลัง (ครึ่งแรกพลิกออก 0.3 วิ · เปลี่ยนหน้า · ครึ่งหลังพลิกเข้า 0.3 วิ เด้งนิดๆ)
+    window.lshFlip = function() {
+      const to = document.body.classList.contains('lsh-page-monitor') ? 'live' : 'monitor', m = document.getElementById('mainContentArea');
+      if (!m || !m.animate || window.lshCalm() || window.__lshFlipping) { setActiveNav(to); return; }
+      window.__lshFlipping = true;
+      const P = 'perspective(1600px) ', done = () => { m.style.transform = ''; m.style.backfaceVisibility = ''; window.__lshFlipping = false; };
+      m.style.backfaceVisibility = 'hidden';
+      m.animate([{ transform: P + 'rotateY(0deg)' }, { transform: P + 'rotateY(90deg)' }], { duration: 300, easing: 'cubic-bezier(.5,0,.9,.55)' }).finished.then(() => {
+        m.style.transform = P + 'rotateY(-90deg)';
+        const first = m.firstElementChild;
+        setActiveNav(to);
+        return new Promise((ok) => {   // รอหน้าใหม่ลงจอ (มีในแคชเร็วมาก) ไม่เกิน 0.5 วิ
+          const t0 = Date.now(), wait = () => { if (m.firstElementChild !== first || Date.now() - t0 > 500) ok(); else requestAnimationFrame(wait); }; wait();
+        });
+      }).then(() => m.animate([{ transform: P + 'rotateY(-90deg)' }, { transform: P + 'rotateY(8deg)', offset: .75 }, { transform: P + 'rotateY(0deg)' }], { duration: 300, easing: 'ease-out' }).finished).then(done, done);
+    };
     function setActiveNav(pageName) {
       if (pageName === 'search' || pageName === 'queue' || pageName === 'talkback') pageName = 'live';   // 3.0: หน้าท็อคแบคเดิม → หน้าต่างท็อคแบคในหน้า Live   // 2.0: หน้าค้นหาคอร์ด+หน้าจัดคิวรวมเป็นหน้า Live
       document.querySelectorAll('nav button').forEach(btn => btn.classList.remove('active'));

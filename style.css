@@ -3168,7 +3168,8 @@ body.lsh-page-live #tbsHandle, body.lsh-page-monitor #tbsHandle { display: flex;
 #lshBanners { position: fixed; z-index: 10000; top: calc(env(safe-area-inset-top, 0px) + 8px); left: 8px; right: 8px; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 #lshBanners .tbn { position: static; margin: 0; max-width: none; transform: none; opacity: 1; transition: none; }
 #lshBanners .tbn:not(.on) { display: none; }
-#lshBanners .tbn.on { pointer-events: auto; animation: tbnIn .45s cubic-bezier(.2,.9,.3,1.15), tbnFlash 1.1s ease-in-out .45s infinite; }
+#lshBanners .tbn.on { pointer-events: auto; animation: tbnIn .55s cubic-bezier(.3,1.5,.5,1), tbnFlash 1.1s ease-in-out .55s infinite; }   /* 3.20: หล่นลงเด้งนิดๆ */
+body.lsh-calm #lshBanners .tbn.on { animation: tbnFlash 1.1s ease-in-out infinite; }
 #lshBanners .tbn-nx { --fl: var(--next); }
 @keyframes tbnIn { from { transform: translateY(calc(-100% - 40px)); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes tbnFlash { 50% { border-color: var(--fl, var(--live)); background: color-mix(in srgb, var(--fl, var(--live)) 22%, var(--surface)); } }
@@ -3180,6 +3181,23 @@ body > nav button { display: none !important; }
 body:is(.lsh-page-live, .lsh-page-monitor) > nav #nav-flip { display: flex !important; }
 body:not(.lsh-page-live):not(.lsh-page-monitor) > nav #nav-home { display: flex !important; }
 body > nav #nav-flip, body > nav #nav-home { color: var(--live); }
+
+/* 3.20: ปุ่มสลับ Monitor | Live แบบสวิตช์เลื่อน · ปุ่มนิ่งสีเขียว = หน้าที่เปิดอยู่ */
+body > nav #nav-flip { background: none !important; overflow: visible; }
+body > nav #nav-flip::before { display: none !important; }
+.nav-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; width: min(260px, 100%); height: 40px; padding: 3px; border-radius: 22px; background: var(--surface-2); border: 1px solid var(--line); }
+.nav-seg > span { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: var(--text-3); transition: color .3s; }
+.nav-seg-th { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 18px; background: var(--live); transition: transform .35s cubic-bezier(.3,1.3,.5,1); }
+body.lsh-page-monitor .nav-seg .s-mon, body.lsh-page-live .nav-seg .s-live { color: var(--live-ink); }
+body.lsh-page-live .nav-seg-th { transform: translateX(100%); }
+@media (orientation: landscape) and (max-height: 640px) {   /* แถบข้าง (แนวนอน): สวิตช์แนวตั้ง */
+  .nav-seg { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; width: 56px; height: 96px; border-radius: 16px; }
+  .nav-seg > span { font-size: 11px; }
+  .nav-seg-th { width: auto; right: 3px; height: calc(50% - 3px); bottom: auto; border-radius: 12px; }
+  body.lsh-page-live .nav-seg-th { transform: translateY(100%); }
+  body > nav #nav-flip { flex: none !important; height: auto !important; max-height: none !important; }
+}
+body.lsh-calm .nav-seg-th, body.lsh-calm .nav-seg > span { transition: none; }
 
 /* 3.0: เมนู "กลับเข้าห้องซ้อม" บนสุด · มีเส้นวิ่งรอบปุ่ม (วงซ้อมอยู่) */
 @property --mr { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
@@ -3560,3 +3578,24 @@ body.lsh-pc #ceTabP { display: none; }
 
 /* ===== 3.13 ปุ่มจอเนื้อร้องในหน้าแนะนำ ===== */
 .lnd-lyr { width: 100%; min-height: 40px; border: 0; background: none; color: var(--live); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+
+/* 3.21: แถบล่างเตี้ยลง (ปุ่ม 40 · ขอบบนล่าง 4 · ส่วนเว้นของ iPhone ใช้ร่วมได้บางส่วน) */
+:root { --nav-h: calc(48px + max(0px, env(safe-area-inset-bottom, 0px) - 10px)); }
+nav { height: var(--nav-h); min-height: 0; padding-top: 4px; padding-bottom: calc(4px + max(0px, env(safe-area-inset-bottom, 0px) - 10px)); }
+nav button { height: 40px; min-height: 40px; max-height: 40px; }
+.nav-seg { height: 36px; }
+.nav-seg-th { border-radius: 16px; }
+
+/* 3.21: เข้า/ออกเต็มจอแบบนุ่ม · แถบบนเลื่อนขึ้นหาย แถบล่างเลื่อนลงหาย เนื้อหาขยายไปตำแหน่งใหม่ (กลับกันตอนออก) */
+header { view-transition-name: lsh-hdr; }
+body > nav { view-transition-name: lsh-nav; }
+#mainContentArea { view-transition-name: lsh-main; }
+::view-transition-group(*) { animation-duration: .3s; animation-timing-function: cubic-bezier(.2,.8,.3,1); }   /* 3.21.1: เร็วเท่าครึ่งของการพลิกการ์ด */
+::view-transition-old(lsh-hdr):only-child { animation: lshVtUp .22s ease-in both; }
+::view-transition-new(lsh-hdr):only-child { animation: lshVtUp .3s ease-out reverse both; }
+::view-transition-old(lsh-nav):only-child { animation: lshVtDown .22s ease-in both; }
+::view-transition-new(lsh-nav):only-child { animation: lshVtDown .3s ease-out reverse both; }
+::view-transition-old(lsh-main) { animation: none; opacity: 0; }   /* เนื้อหาไม่จางซ้อนกัน: ใช้ภาพใหม่เลื่อนไปที่ใหม่ */
+::view-transition-new(lsh-main) { animation: none; }
+@keyframes lshVtUp { to { transform: translateY(-100%); opacity: 0; } }
+@keyframes lshVtDown { to { transform: translateY(100%); opacity: 0; } }
