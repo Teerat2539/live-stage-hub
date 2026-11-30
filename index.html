@@ -325,7 +325,7 @@
     })();
     // ===== 3.2: ใครเปิดแอปอยู่ (rooms/{วง}/online/{เครื่อง}) · ใช้เลือกคนรับท็อคแบคในโหมด PC =====
     window.lshOnline = (function() {
-      let me = null, beat = 0, room = '';
+      let me = null, beat = 0, room = '', onVis = null;
       const dev = () => { try { let d = localStorage.getItem('lsh_dev'); if (!d) { d = Math.random().toString(36).slice(2, 10); localStorage.setItem('lsh_dev', d); } return d; } catch (e) { return 'x'; } };
       const nick = () => { try { return (JSON.parse(localStorage.getItem('lsh_session') || '{}').nickname || '').trim(); } catch (e) { return ''; } };
       function bind(r) {
@@ -333,11 +333,11 @@
         if (!room || typeof db === 'undefined' || !db || !db.ref || !nick()) return;
         try { if (JSON.parse(localStorage.getItem('lsh_session') || '{}').userType === 'display') return; } catch (e) {}   // 3.13: จอเนื้อร้องไม่ใช่คน
         me = db.ref('rooms/' + room + '/online/' + dev());
-        const put = () => { if (me) me.set({ nick: nick(), at: Date.now(), on: true }).catch(() => {}); };
+        const put = () => { if (me) me.set({ nick: nick(), at: Date.now(), on: true, vis: document.visibilityState === 'visible' }).catch(() => {}); };   // 3.19: vis = เปิดค้างหน้าจออยู่ (ไม่ต้องเด้งแจ้งเตือน)
         put(); try { me.onDisconnect().update({ on: false }); } catch (e) {}
-        beat = setInterval(put, 30000);
+        beat = setInterval(put, 30000); onVis = put; document.addEventListener('visibilitychange', put);
       }
-      function unbind() { clearInterval(beat); if (me) { try { me.update({ on: false }); me.onDisconnect().cancel(); } catch (e) {} } me = null; room = ''; }
+      function unbind() { clearInterval(beat); if (onVis) { document.removeEventListener('visibilitychange', onVis); onVis = null; } if (me) { try { me.update({ on: false }); me.onDisconnect().cancel(); } catch (e) {} } me = null; room = ''; }
       // shortcut: ออนไลน์ = เครื่องเปิดอยู่และส่งสัญญาณภายใน 90 วิ ตามนาฬิกาเครื่อง (เหมือน queueEdit) — ถ้าเจอนาฬิกาเพี้ยนค่อยเปลี่ยนเป็นเวลาเซิร์ฟเวอร์
       function watch(cb) {
         if (!room || typeof db === 'undefined') { cb([]); return () => {}; }
@@ -350,6 +350,86 @@
         r.on('value', h); return () => r.off('value', h);
       }
       return { bind: bind, unbind: unbind, watch: watch };
+    })();
+    // ===== 3.19: แจ้งเตือนท็อคแบคเข้าเครื่องตอนไม่ได้เปิดแอป (Web Push ผ่าน Cloudflare Worker ใน push-worker/) =====
+    // แต่ละเครื่องเก็บ "ที่อยู่แจ้งเตือน" ไว้ที่ rooms/{วง}/push/{เครื่อง} · คนส่งเลือกเครื่องปลายทาง (คนที่ส่งถึง และไม่ได้เปิดแอปค้างหน้าจออยู่) แล้วให้ Worker ส่ง
+    window.lshPush = (function() {
+      const C = () => window.LSH_PUSH || {};   // อ่านตอนใช้ (ค่าตั้งอยู่ท้ายไฟล์)
+      const sess = () => { try { return JSON.parse(localStorage.getItem('lsh_session') || '{}'); } catch (e) { return {}; } };
+      const dev = () => { try { return localStorage.getItem('lsh_dev') || ''; } catch (e) { return ''; } };
+      const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; };
+      const isIOS = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+      const unb = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+      function state() {
+        if (!C().worker) return 'off';
+        if (sess().userType === 'display') return 'na';   // จอเนื้อร้องไม่รับท็อคแบค
+        if (!can()) return isIOS() && !navigator.standalone ? 'ios' : 'na';
+        if (Notification.permission === 'denied') return 'denied';
+        return Notification.permission === 'granted' && ls('lsh_push_on') === '1' ? 'on' : 'can';
+      }
+      const reg = () => navigator.serviceWorker.ready;
+      const wurl = (p) => C().worker.replace(/\/+$/, '') + p;
+      async function subscribe() {
+        const r = await reg(), old = await r.pushManager.getSubscription(); if (old) return old;
+        const k = (await (await fetch(wurl('/key'))).json()).key; if (!k) throw new Error('no key');   // กุญแจสาธารณะของ Worker (Worker สร้างเอง)
+        return r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb(k) });
+      }
+      function put(s) {
+        const se = sess(), room = window.lshRoom ? window.lshRoom(se) : se.room, d = dev(); if (!room || !d || typeof db === 'undefined') return;
+        const old = ls('lsh_push_room'); if (old && old !== room) db.ref('rooms/' + old + '/push/' + d).remove().catch(() => {});
+        db.ref('rooms/' + room + '/push/' + d).set({ sub: s.toJSON(), nick: (se.nickname || '').trim(), at: Date.now() }).catch(() => {}); ls('lsh_push_room', room);
+      }
+      function drop() { const old = ls('lsh_push_room'), d = dev(); if (old && d && typeof db !== 'undefined') db.ref('rooms/' + old + '/push/' + d).remove().catch(() => {}); ls('lsh_push_room', null); }
+      async function enable() {
+        try {
+          if (await Notification.requestPermission() !== 'granted') { lshToast('ไม่ได้รับอนุญาตให้แจ้งเตือน', 'warn'); return false; }
+          put(await subscribe()); ls('lsh_push_on', '1'); lshToast('เปิดการแจ้งเตือนท็อคแบคแล้ว', 'ok'); return true;
+        } catch (e) { lshToast('เปิดการแจ้งเตือนไม่สำเร็จ ลองใหม่อีกครั้ง', 'error'); return false; }
+      }
+      async function disable() { ls('lsh_push_on', null); drop(); try { const s = await (await reg()).pushManager.getSubscription(); if (s) await s.unsubscribe(); } catch (e) {} lshToast('ปิดการแจ้งเตือนท็อคแบคแล้ว', 'ok'); }
+      function sync() { if (state() === 'on') subscribe().then(put).catch(() => {}); else if (ls('lsh_push_room')) drop(); }   // เข้าห้อง/สลับวง: ย้ายตาม · สิทธิ์ถูกปิด = ลบ
+      function notify(room, msg) {
+        if (!C().worker || typeof db === 'undefined') return;
+        Promise.all([db.ref('rooms/' + room + '/push').once('value'), db.ref('rooms/' + room + '/online').once('value')]).then(([ps, os]) => {
+          const P = ps.val() || {}, O = os.val() || {}, t = Date.now(), me = dev(), from = String(msg.sender || '').trim();
+          const ids = Object.keys(P).filter((d) => {
+            const x = P[d], o = O[d]; if (!x || !x.sub || d === me || String(x.nick || '').trim() === from) return false;
+            if (msg.to && !msg.to[window.lshNickKey(x.nick)]) return false;   // ส่งเฉพาะคน = เด้งเฉพาะคนนั้น
+            return !(o && o.on && o.vis && t - (Number(o.at) || 0) < 90000);   // เปิดแอปค้างหน้าจออยู่ = เห็นในแอปแล้ว
+          });
+          if (!ids.length) return;
+          return fetch(wurl('/send'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subs: ids.map((d) => P[d].sub), title: ((msg.emoji || '') + ' ' + (msg.sender || '')).trim(), body: msg.message, tag: 'tb-' + msg.timestamp }) })
+            .then((r) => r.json()).then((j) => { (j.gone || []).forEach((ep) => { const d = ids.find((k) => P[k].sub && P[k].sub.endpoint === ep); if (d) db.ref('rooms/' + room + '/push/' + d).remove().catch(() => {}); }); });   // เครื่องที่เลิกใช้แล้ว: ลบทิ้ง
+        }).catch(() => {});
+      }
+      function box(title, text, btns) {
+        const ov = document.createElement('div'); ov.className = 'overlay'; ov.innerHTML = '<div class="box"><h3 style="margin-bottom:10px"></h3><p class="modal-desc" style="white-space:pre-line;text-align:left"></p></div>';
+        ov.querySelector('h3').textContent = title; ov.querySelector('p').textContent = text;
+        const close = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) close(); };
+        btns.forEach((b) => { const el = document.createElement('button'); el.type = 'button'; el.className = b.c || 'btn-ghost'; el.textContent = b.t; el.onclick = () => { close(); if (b.fn) b.fn(); }; ov.firstChild.appendChild(el); });
+        document.body.appendChild(ov);
+      }
+      const IOS_TXT = 'iPhone / iPad ต้องเพิ่มแอปลงหน้าจอโฮมก่อน (iOS 16.4 ขึ้นไป)\n1. เปิดแอปนี้ใน Safari\n2. แตะปุ่มแชร์ (สี่เหลี่ยมมีลูกศรชี้ขึ้น)\n3. เลือก "เพิ่มไปยังหน้าจอโฮม"\n4. เปิดแอปจากไอคอนบนหน้าจอโฮม แล้วมาเปิดที่ ตั้งค่า > แจ้งเตือนท็อคแบคตอนปิดแอป';
+      const LBL = { on: 'เปิดอยู่', can: 'ปิดอยู่', ios: 'ต้องเพิ่มลงหน้าจอโฮม', denied: 'ถูกบล็อก', off: 'ยังไม่พร้อม', na: 'ไม่รองรับ' };
+      function paint() { const el = document.getElementById('setPushSt'); if (el) el.textContent = LBL[state()] + ' ›'; }
+      function ask(force) {   // ชวนครั้งเดียวตอนเข้าหน้า Live ครั้งแรก (force = เปิดจากตั้งค่า)
+        const st = state(); if ((!force && ls('lsh_push_asked')) || (st !== 'can' && st !== 'ios')) return; ls('lsh_push_asked', '1');
+        const why = 'ให้เครื่องนี้เด้งแจ้งเตือนเมื่อมีท็อคแบคส่งถึงคุณ ตอนไม่ได้เปิดแอป';
+        if (st === 'ios') { box('รับแจ้งเตือนท็อคแบค', why + '\n\n' + IOS_TXT, [{ t: 'เข้าใจแล้ว', c: 'btn-primary' }]); return; }
+        box('รับแจ้งเตือนท็อคแบค', why + '\nเปลี่ยนใจทีหลังได้ที่ ตั้งค่า > แจ้งเตือนท็อคแบคตอนปิดแอป', [{ t: 'เปิดการแจ้งเตือน', c: 'btn-primary', fn: () => enable().then(paint) }, { t: 'ไว้ทีหลัง' }]);
+      }
+      function open() {   // ตั้งค่า > แจ้งเตือนท็อคแบคตอนปิดแอป
+        const st = state();
+        if (st === 'can' || st === 'ios') { ask(true); return; }
+        if (st === 'on') { box('แจ้งเตือนท็อคแบค', 'เปิดอยู่ · เครื่องนี้จะเด้งแจ้งเตือนเมื่อมีท็อคแบคส่งถึงคุณ ตอนไม่ได้เปิดแอป', [{ t: 'ปิดการแจ้งเตือน', c: 'btn-danger', fn: () => disable().then(paint) }, { t: 'ปิดหน้าต่าง' }]); return; }
+        box('แจ้งเตือนท็อคแบค', st === 'denied' ? 'เครื่องนี้บล็อกการแจ้งเตือนของแอปไว้ · เปิดได้ที่การตั้งค่าของเครื่อง > การแจ้งเตือน (หรือการตั้งค่าเว็บไซต์ของเบราว์เซอร์) แล้วกลับมากดอีกครั้ง' : st === 'off' ? 'ยังไม่พร้อมใช้ · ระบบส่งแจ้งเตือนของแอปยังไม่ได้ตั้งค่า' : 'เครื่องหรือเบราว์เซอร์นี้ไม่รองรับการแจ้งเตือน', [{ t: 'ตกลง', c: 'btn-primary' }]);
+      }
+      // แตะแจ้งเตือน → เปิดหน้าต่างท็อคแบค
+      const openTalk = () => setTimeout(() => { try { if (window.lshTalk) window.lshTalk.open(); } catch (e) {} }, 1200);
+      try { if (new URLSearchParams(location.search).get('tb')) { history.replaceState(null, '', location.pathname); openTalk(); } } catch (e) {}
+      try { if (navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.lsh === 'tb') openTalk(); }); } catch (e) {}
+      return { state: state, enable: enable, disable: disable, sync: sync, drop: drop, notify: notify, open: open, ask: ask, paint: paint };
     })();
     // ===== 3.3: จอเนื้อร้อง · rooms/{วง}/lyricsCue {qid, line, blank} = บรรทัดที่ PC สั่ง · lyricsCtl {dev, by, at} = PC ที่คุมอยู่ (สัญญาณทุก 20 วิ) =====
     // line = ลำดับบรรทัดเดียวกับคาราโอเกะ (flatLines) · -1 = โชว์ชื่อเพลง · ไม่มี PC คุม (เงียบเกิน 60 วิ) = ทุกจอเลื่อนเองตามเวลาเพลง
@@ -600,6 +680,7 @@
         const pick = (window.lshPC && window.lshPC.on() && toSel && toSel.size) ? toSel : null;   // เลือกคนรับได้เฉพาะโหมด PC
         if (pick) { msg.to = {}; pick.forEach((n) => { msg.to[window.lshNickKey(n)] = true; }); }
         db.ref('rooms/' + room + '/talkbacks').push(msg);
+        if (window.lshPush) window.lshPush.notify(room, msg);   // 3.19: เด้งแจ้งเตือนเครื่องที่ไม่ได้เปิดแอป
         if (!pick) db.ref('rooms/' + room + '/latestTalkback').set(emoji + ' ' + name + ' : ' + t);
         i.value = ''; ready();
       }
@@ -2946,6 +3027,7 @@
         if (window.lshTbNotify) window.lshTbNotify.bind(r);   // 2.14: ป้ายแจ้งเตือนท็อคแบคทุกหน้า
         if (window.lshTalk) window.lshTalk.bind(r);           // 3.0: หน้าต่างท็อคแบค + ปุ่มครึ่งวงกลม
         if (window.lshOnline) window.lshOnline.bind(r);       // 3.2: ใครเปิดแอปอยู่ (เลือกคนรับท็อคแบค)
+        if (window.lshPush) window.lshPush.sync();            // 3.19: ที่อยู่แจ้งเตือนของเครื่องนี้ย้ายตามวง
         if (window.lshLyr) window.lshLyr.bind(r);             // 3.3: จอเนื้อร้อง (PC คุม / เลื่อนอัตโนมัติ)
         if (typeof db === 'undefined' || !db || !db.ref) return;
         ref = db.ref('rooms/' + room + '/showTimer');
@@ -3434,6 +3516,9 @@
       measurementId: "G-SPP3J32W79"
     };
 
+    // 3.19: แจ้งเตือนท็อคแบคเข้าเครื่อง · worker = ลิงก์ Cloudflare Worker (ดู push-worker/README.md) · ว่าง = ปิดระบบนี้ · กุญแจสาธารณะดึงจาก Worker เอง
+    window.LSH_PUSH = { worker: 'https://lsh-push.stfuoatcena2009-f40.workers.dev' };
+
     if (!firebase.apps.length) {
       firebase.initializeApp(firebaseConfig);
     }
@@ -3483,7 +3568,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '3.18.0';
+    const LSH_APP_VER = '3.19.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;
@@ -4481,6 +4566,7 @@
     }
 
     function logout() {
+      if (window.lshPush) window.lshPush.drop();   // 3.19: ออกจากวง = เลิกรับแจ้งเตือนของวงนี้ (เข้าใหม่แล้วกลับมาเอง)
       localStorage.removeItem('lsh_session');
       document.body.classList.remove('lsh-admin-mode', 'lsh-guest', 'lsh-visiting');
       lshUnwatchMembership();

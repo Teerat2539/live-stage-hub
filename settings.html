@@ -17,6 +17,7 @@
     <div class="sx-g">
       <div class="sx-r"><span>เสียงปี๊บเมื่อมีข้อความใหม่</span><label class="switch"><input type="checkbox" id="tbnSound" onchange="localStorage.setItem(window.lshTbNotify.soundKey, this.checked ? '1' : '0')"><span class="slider"></span></label></div>
       <div class="sx-r"><span>อ่านข้อความออกเสียง</span><label class="switch"><input type="checkbox" id="tbnVoice" onchange="(function(on){let c={};try{c=JSON.parse(localStorage.getItem('lsh_tb_sound'))||{};}catch(e){}c.on=on;localStorage.setItem('lsh_tb_sound',JSON.stringify(c));})(this.checked)"><span class="slider"></span></label></div>
+      <button type="button" class="sx-r" onclick="window.lshPush && lshPush.open()"><span>แจ้งเตือนท็อคแบคตอนปิดแอป</span><i id="setPushSt">›</i></button>
       <button type="button" class="sx-r" onclick="switchSettingsTab('talkback')"><span>ปุ่มคำสั่งด่วน (6 ปุ่ม)</span><i>›</i></button>
     </div>
     <div class="sx-h">ค้นหาและคัดลอก</div>
@@ -348,6 +349,7 @@
         $s('sxThemeV').textContent = D ? ((D.CTHEMES.find((c) => c.id === g.ctheme) || {}).name || '') : '';
         if (window.lshPC) $s('pcmSeg').querySelectorAll('button').forEach((b) => { const on = b.dataset.v === lshPC.mode(); b.classList.toggle('on', on); b.setAttribute('aria-checked', on); });
         $s('tbnSound').checked = !window.lshTbNotify || localStorage.getItem(window.lshTbNotify.soundKey) !== '0';
+        if (window.lshPush) window.lshPush.paint();   // 3.19
         try { $s('tbnVoice').checked = !!(JSON.parse(localStorage.getItem('lsh_tb_sound')) || {}).on; } catch (e) {}
       };
       $s('sxTheme').onclick = (e) => { const b = e.target.closest('button'); if (b && window.lshLanding) { lshLanding.setTheme(b.dataset.t); paint(); } };

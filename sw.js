@@ -23,3 +23,19 @@ self.addEventListener('fetch', (e) => {
       .catch(() => { clearTimeout(t); cached().then((r) => r ? use(r) : (!done && reject(new Error('offline')))); });
   }));
 });
+
+// 3.19: แจ้งเตือนท็อคแบค (Web Push จาก push-worker) · เปิดแอปค้างหน้าจออยู่ = ไม่เด้ง (มีแถบในแอปแล้ว)
+self.addEventListener('push', (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch (x) {}
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    if (cs.some((c) => c.visibilityState === 'visible' && c.focused)) return;
+    return self.registration.showNotification(d.title || 'ท็อคแบคใหม่', { body: d.body || '', tag: d.tag || 'lsh-tb', icon: 'icon-192.png', badge: 'icon-192.png', data: { tb: 1 } });
+  }));
+});
+self.addEventListener('notificationclick', (e) => {   // แตะแจ้งเตือน = เปิดแอปที่หน้าต่างท็อคแบค
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((cs) => {
+    const c = cs[0]; if (c) { c.postMessage({ lsh: 'tb' }); return c.focus(); }
+    return self.clients.openWindow('./?tb=1');
+  }));
+});

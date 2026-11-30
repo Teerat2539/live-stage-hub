@@ -518,6 +518,7 @@
 
 <script>
   window.initLivePageModule = function() {
+    if (window.lshPush) setTimeout(() => { if (document.getElementById('lvRoot')) window.lshPush.ask(); }, 1500);   // 3.19: ชวนเปิดแจ้งเตือนท็อคแบคครั้งแรก
     if (window.__lv && window.__lv.dispose) { try { window.__lv.dispose(); } catch (e) {} }
     const $ = (id) => document.getElementById(id);
     let session = {}; try { session = JSON.parse(localStorage.getItem('lsh_session') || '{}'); } catch (e) {}
