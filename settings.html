@@ -209,6 +209,19 @@
           <button type="button" class="chimp-cancel" onclick="chImportCancel()">ยกเลิก</button>
         </div>
       </div>
+
+      <!-- 3.23: เพิ่มเพลงเข้าฐานข้อมูลรอง (คลังคอร์ด) จากไฟล์ allsongs (รูปแบบเดียวกับ allsongs_final_v2.json) -->
+      <div class="chimp-card">
+        <div class="chimp-title">เพิ่มเพลงเข้าฐานข้อมูลรอง (คลังคอร์ด)</div>
+        <div class="chimp-sub">เลือกไฟล์รายการเพลง (แบบ allsongs_final_v2.json) · เพิ่มเฉพาะเพลงที่ชื่อ+ศิลปินยังไม่มี เพลงที่มีอยู่แล้วข้ามทั้งหมด ไม่ทับของเดิม · แสดงรายชื่อให้ดูก่อนยืนยัน</div>
+        <input type="file" id="cbAddFile" accept=".json,application/json" class="hidden">
+        <button type="button" id="cbAddPick" class="adm2-add" onclick="cbAddPick()">เลือกไฟล์</button>
+        <div id="cbAddPreview" class="chimp-prev hidden" style="max-height:45vh;overflow:auto"></div>
+        <div id="cbAddActions" class="chimp-act hidden">
+          <button type="button" id="cbAddGo" class="adm2-add" onclick="cbAddGo()">ยืนยันเพิ่มเพลง</button>
+          <button type="button" class="chimp-cancel" onclick="cbAddCancel()">ยกเลิก</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -510,6 +523,73 @@
           $('chImportPreview').textContent = 'นำเข้าเสร็จ ' + keys.length + ' ช่อง';
           $('chImportActions').classList.add('hidden'); plan = null; $('chImportFile').value = '';
         } catch (err) { lshToast('นำเข้าไม่สำเร็จ: ' + err.message, 'error'); }
+        btn.disabled = false;
+      };
+    })();
+
+    // --- 3.23: เพิ่มเพลงเข้าฐานข้อมูลรอง: เทียบชื่อ+ศิลปิน (กุญแจเดียวกับที่แอปค้นหา) → สรุป → ยืนยัน · เพิ่มอย่างเดียว ไม่ทับ/ไม่ลบ ---
+    function planChordAdd(list, bankKeys, cat, K) {
+      const have = new Set(bankKeys), taken = new Set(bankKeys);
+      cat.forEach(e => { if (!e) return; have.add(e[0]); taken.add(e[0]); if (e[1]) have.add(K.bkKey(e[1], e[2])); });   // ชื่อในสารบัญด้วย เผื่อแก้ชื่อไว้
+      const sec = (x) => { const m = /^(\d+):(\d{1,2})$/.exec(String(x || '')); return m ? (+m[1]) * 60 + (+m[2]) : 0; };
+      const add = []; let skip = 0, bad = 0;
+      list.forEach(s => {
+        if (!s || typeof s.title !== 'string' || !K.bkNorm(s.title) || !Array.isArray(s.sections)) { bad++; return; }
+        const k0 = K.bkKey(s.title, s.artist);
+        if (have.has(k0)) { skip++; return; }   // มีอยู่แล้ว = ข้ามทุกเวอร์ชัน
+        let k = k0, n = 0; while (taken.has(k)) k = k0 + '_' + (++n);   // หลายเวอร์ชันในไฟล์ใหม่: _1 _2 แบบสคริปต์เดิม
+        taken.add(k);
+        const rec = JSON.parse(JSON.stringify({ t: s.title, a: s.artist || '', k: s.key || '', b: s.bpm || null, ts: s.time || '4/4', d: sec(s.duration) || null, y: s.year || null, g: (s.genres && s.genres.length) ? s.genres : null, s: s.sections }));
+        add.push({ k: k, rec: rec, row: [k, s.title, s.artist || '', s.key || '', rec.d || null, rec.b || null, K.bkBase(s.title, s.artist)] });
+      });
+      return { add: add, skip: skip, bad: bad };
+    }
+    (function() {
+      let plan = null;
+      const $ = (id) => document.getElementById(id);
+      function reset() { plan = null; $('cbAddPreview').classList.add('hidden'); $('cbAddActions').classList.add('hidden'); $('cbAddFile').value = ''; }
+      window.cbAddPick = function() { $('cbAddFile').click(); };
+      window.cbAddCancel = reset;
+      $('cbAddFile').onchange = async function(e) {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        const pv = $('cbAddPreview'); pv.classList.remove('hidden'); pv.textContent = 'กำลังอ่านไฟล์และเทียบกับฐานข้อมูลรอง…'; $('cbAddActions').classList.add('hidden'); plan = null;
+        try {
+          const list = JSON.parse(await f.text());
+          if (!Array.isArray(list)) throw new Error('ไฟล์ต้องเป็นรายการเพลง แบบ allsongs_final_v2.json');
+          const X = window.lshChords._x, K = window.lshChordLookup._bulk, cdb = X.chordDb();
+          const snap = await cdb.ref('catalogIndex').once('value');   // สารบัญมีกุญแจทุกเพลง (อ่านทั้ง chordBank ไม่ได้ตามกฎ)
+          const v = snap.val() || {}, ik = Object.keys(v);
+          if (!ik.length) throw new Error('อ่านสารบัญฐานข้อมูลรองไม่ได้');
+          const p = planChordAdd(list, [], ik.map(k => v[k]), K);
+          p.start = ik.reduce((m, k) => Math.max(m, +k + 1 || 0), 0);
+          plan = p;
+          let t = 'ในไฟล์ ' + list.length + ' เพลง\n• จะเพิ่มใหม่ ' + p.add.length + ' เพลง\n• มีอยู่แล้ว ข้าม ' + p.skip + ' เพลง (ไม่แตะของเดิม)\n';
+          if (p.bad) t += '• ไม่มีชื่อเพลงหรือคอร์ด ข้าม ' + p.bad + ' เพลง\n';
+          if (p.add.length) t += '\nเพลงที่จะเพิ่ม:\n' + p.add.map((x, i) => (i + 1) + '. ' + x.rec.t + (x.rec.a ? ' — ' + x.rec.a : '') + (x.rec.k ? ' · ' + x.rec.k : '')).join('\n');
+          else t += '\nไม่มีเพลงใหม่ให้เพิ่ม';
+          pv.textContent = t; pv.scrollTop = 0;
+          $('cbAddActions').classList.toggle('hidden', !p.add.length);
+        } catch (err) { plan = null; pv.textContent = 'ตรวจไฟล์ไม่ได้: ' + err.message; }
+      };
+      window.cbAddGo = async function() {
+        if (!plan || !plan.add.length) return;
+        const btn = $('cbAddGo'), pv = $('cbAddPreview'), cdb = window.lshChords._x.chordDb(), all = plan.add; btn.disabled = true;
+        let done = 0;
+        try {
+          for (let i = 0; i < all.length; i += 100) {
+            const up = {};
+            all.slice(i, i + 100).forEach((x, j) => { up['chordBank/' + x.k] = x.rec; up['catalogIndex/' + (plan.start + i + j)] = x.row; });
+            await cdb.ref().update(up); done = Math.min(all.length, i + 100);
+            pv.textContent = 'กำลังเพิ่ม ' + done + '/' + all.length + ' เพลง… อย่าปิดแอป';
+          }
+          window.lshChordLookup._bulk.reset();
+          pv.textContent = 'เพิ่มเสร็จ ' + done + ' เพลง'; lshToast('เพิ่มเข้าฐานข้อมูลรองแล้ว ' + done + ' เพลง', 'ok');
+          $('cbAddActions').classList.add('hidden'); plan = null; $('cbAddFile').value = '';
+        } catch (err) {
+          const perm = /permission/i.test(err.message);
+          pv.textContent = 'เพิ่มไม่สำเร็จหลังจากเพิ่มไปแล้ว ' + done + ' เพลง: ' + err.message + (perm ? '\n\nฐานข้อมูลรองยังไม่เปิดให้เพิ่มเพลง (ต้องตั้งกฎ Rules ก่อน)' : '\n\nเลือกไฟล์เดิมอีกครั้งได้ แอปจะข้ามเพลงที่เพิ่มไปแล้ว');
+          $('cbAddActions').classList.add('hidden'); plan = null; $('cbAddFile').value = '';
+        }
         btn.disabled = false;
       };
     })();
