@@ -727,7 +727,18 @@
         if (sel === 'A#m') set.add('c#');
         return set;
       },
-      match: function(songKey, sel) { return !!songKey && this.allowed(sel).has(String(songKey).trim().toLowerCase()); }
+      // ปุ่มเลือกคีย์ในตัวกรอง (3.24: มีแฟลต)
+      pick: ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B','Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm'],
+      pc: function(k) { const m = /^([A-G])([#b]?)/.exec(String(k == null ? '' : k).trim()); if (!m) return -1; return ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0) + 12) % 12; },
+      minor: function(k) { return /^[A-G][#b]?m(?!aj)/.test(String(k == null ? '' : k).trim()); },
+      // ตัวกรองคีย์ (3.24): คีย์เดียวกัน (C# = Db) + ต่ำลงครึ่งเสียง + คู่ขนาน และคู่ขนานที่ต่ำลงครึ่งเสียง · เช่น G → G Gb Em Ebm
+      match: function(songKey, sel) {
+        const a = this.pc(sel), b = this.pc(songKey); if (a < 0 || b < 0) return false;
+        const sm = this.minor(sel), root = this.minor(songKey) === sm ? a : (sm ? a + 3 : a + 9);
+        const d = ((root - b) % 12 + 12) % 12; return d === 0 || d === 1;
+      },
+      // เรียงตามเสียง C Cm Db C#m … · ไม่มีคีย์ไว้ท้าย
+      order: function(k) { const p = this.pc(k); return p < 0 ? 99 : p * 2 + (this.minor(k) ? 1 : 0); }
     };
 
 
@@ -1894,9 +1905,18 @@
         on('chKey', () => {   // ชิปคีย์แบบหน้า Live: เปลี่ยนเพื่อดูตอนนี้เท่านั้น ไม่แก้คีย์วงที่บันทึกไว้
           const pop = $('chKpop'), KP = window.lshKeyPick; if (!pop || !KP || !rec || lyr) return;
           if (!pop.classList.contains('hidden')) { pop.classList.add('hidden'); return; }
-          pop.innerHTML = KP.html({ ori: baseKey, band: bandKey, cur: $('chKey').textContent, attr: 'data-ck="1"' }); pop.classList.remove('hidden');
+          const cur = $('chKey').textContent, canSet = !!curId && cur && cur !== '-' && cur !== bandKey && window.lshSongSync && window.lshSongSync.isMember();   // 3.24: ตั้งคีย์ที่ดูอยู่เป็นคีย์วง (สมาชิก · เพลงในคลังหลัก)
+          pop.innerHTML = KP.html({ ori: baseKey, band: bandKey, cur: cur, attr: 'data-ck="1"' }) + (canSet ? '<button type="button" class="ch-setband" data-setband="' + esc(cur) + '">ตั้ง <b>' + esc(cur) + '</b> เป็นคีย์วง</button>' : ''); pop.classList.remove('hidden');
         });
-        $('chKpop').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (!b) return; st = shiftFor(baseKey, b.dataset.k); $('chKpop').classList.add('hidden'); render(); });
+        $('chKpop').addEventListener('click', async (e) => {
+          const sb = e.target.closest('[data-setband]');
+          if (sb) {
+            const k = sb.dataset.setband, id = curId; sb.disabled = true;
+            try { await db.ref('songs/' + id + '/key').set(k); if (id === curId) { bandKey = k; song.key = k; } $('chKpop').classList.add('hidden'); render(); lshToast('ตั้งคีย์วงเป็น ' + k + ' แล้ว', 'ok'); }
+            catch (er) { sb.disabled = false; lshToast('บันทึกไม่สำเร็จ: ' + er.message, 'error'); }
+            return;
+          }
+          const b = e.target.closest('[data-k]'); if (!b) return; st = shiftFor(baseKey, b.dataset.k); $('chKpop').classList.add('hidden'); render(); });
         on('chFm', () => { fs = Math.max(12, fs - 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
         on('chFp', () => { fs = Math.min(44, fs + 2); try { localStorage.setItem('lsh_chord_fs', fs); } catch (e) {} $('chBody').style.fontSize = fs + 'px'; applyMode(); });
         on('chCmp', () => { window.lshCmp.set(!window.lshCmp.on()); render(); lshToast(window.lshCmp.on() ? 'Compact: ท่อนที่ซ้ำเหลือเป็น ( * ) — ดาวที่ท่อนแรก = ท่อนที่เล่นซ้ำ' : 'Full: แสดงทุกท่อนเต็ม', 'ok'); });
@@ -3585,7 +3605,7 @@
     };
 
     // ===== ตรวจเวอร์ชันแอป (2.0): เทียบเลขใน version.json บนเซิร์ฟเวอร์ กับเลขของโค้ดที่เปิดอยู่ =====
-    const LSH_APP_VER = '3.23.0';
+    const LSH_APP_VER = '3.24.0';
     window.LSH_VER_TXT = LSH_APP_VER;
     try { const dv = document.getElementById('drawerVersion'); if (dv) dv.textContent = 'เวอร์ชัน ' + LSH_APP_VER; } catch (e) {}   // แสดงเลขเวอร์ชันท้ายเมนูแฮมเบอร์เกอร์
     let lshVerAt = 0;

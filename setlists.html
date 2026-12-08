@@ -229,8 +229,7 @@
     let editingSongIndexForKey = null;
     let editingSongIndexForNote = null;
 
-    const majorKeys = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-    const minorKeys = ['Cm', 'C#m', 'Dm', 'D#m', 'Em', 'Fm', 'F#m', 'Gm', 'G#m', 'Am', 'A#m', 'Bm'];
+    const majorKeys = lshKeys.pick.slice(0, 12), minorKeys = lshKeys.pick.slice(12);
 
     // 📌 [FIX ลำดับเพลง] Firebase คืนค่า object เรียงตาม "key แบบตัวอักษร" (s_0, s_1, s_10, s_11, s_2 ...)
     // ทำให้เพลงลำดับที่ 11+ แทรกมาอยู่หลังลำดับที่ 2 → ต้องเรียงตามเลขท้าย key (= ลำดับที่บันทึกไว้จริง) เสมอ
@@ -1046,7 +1045,7 @@
       const cmp = (a, b) => {
         if (sortOption === 'title') return (a.title || '').localeCompare(b.title || '', 'th');
         if (sortOption === 'artist') return (a.artist || '').localeCompare(b.artist || '', 'th');
-        if (sortOption === 'key') return (a.key || '').localeCompare(b.key || '');
+        if (sortOption === 'key') return lshKeys.order(a.key) - lshKeys.order(b.key);
         if (sortOption === 'bpm') return (b.bpm || 0) - (a.bpm || 0);
         if (sortOption === 'playCount') return (b.playCount || 0) - (a.playCount || 0);
         return 0;

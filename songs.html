@@ -95,16 +95,13 @@
     const selectedRoom = lshRoom(session);
         if (!selectedRoom) return; // ไม่พบห้อง: ไม่เขียน/อ่านข้อมูลใดๆ และกลับไปหน้าเลือกห้อง
 
-    // ลิสต์คีย์และคีย์คู่ขนาน ใช้ชุดกลางร่วมกันทุกหน้า (index.html: lshKeys)
-    const masterKeyList = lshKeys.master;
-    const relativeKeyMap = lshKeys.relative;
 
     function populateKeyFilterSelect() {
       const selectEl = document.getElementById('keyFilterSelect');
       if (!selectEl) return;
 
       let html = '<option value="ALL">ทั้งหมด (All)</option>';
-      masterKeyList.forEach(k => {
+      lshKeys.pick.forEach(k => {
         html += `<option value="${k}">${k}</option>`;
       });
       selectEl.innerHTML = html;
@@ -171,12 +168,7 @@
       }));
 
       if (selectedKey !== 'ALL') {
-        let allowedKeys = new Set();
-        allowedKeys.add(selectedKey.toLowerCase());
-        if (relativeKeyMap[selectedKey]) {
-          allowedKeys.add(relativeKeyMap[selectedKey].toLowerCase());
-        }
-        songList = songList.filter(song => song.key && allowedKeys.has(song.key.trim().toLowerCase()));
+        songList = songList.filter(song => lshKeys.match(song.key, selectedKey));
       }
 
       if (document.getElementById('chkNoChord') && document.getElementById('chkNoChord').checked) {
@@ -222,7 +214,7 @@
       arr.sort((a, b) => {
         if (option === 'title') return (a.title || '').localeCompare(b.title || '', 'th');
         if (option === 'artist') return (a.artist || '').localeCompare(b.artist || '', 'th');
-        if (option === 'key') return (a.key || '').localeCompare(b.key || '');
+        if (option === 'key') return lshKeys.order(a.key) - lshKeys.order(b.key);
         if (option === 'bpm') return (b.bpm || 0) - (a.bpm || 0);
         if (option === 'playCount') return (b.playCount || 0) - (a.playCount || 0);
         if (option === 'recent') return ((b.updatedAt || 0) - (a.updatedAt || 0)) || String(b.id).localeCompare(String(a.id)); // เพลงเก่าที่ไม่มีเวลา เรียงตามรหัส (ใหม่สุดก่อน)

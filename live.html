@@ -1551,7 +1551,6 @@
       return g;
     }
     const KEYS12 = [['C', 'C'], ['Db', 'C#/Db'], ['D', 'D'], ['Eb', 'D#/Eb'], ['E', 'E'], ['F', 'F'], ['F#', 'F#/Gb'], ['G', 'G'], ['Ab', 'G#/Ab'], ['A', 'A'], ['Bb', 'A#/Bb'], ['B', 'B']];
-    const kPc = (k) => (window.lshKeyPick ? lshKeyPick._pc(String(k || '').trim()) : -1), kMin = (k) => /^[A-G][#b]?m(?!aj)/.test(String(k || '').trim());
     function songObj(s, kind) {   // แปลงเพลงจากคลัง/คำขอ/คลังคอร์ด เป็นรายการในคิว
       const fromReq = kind === 'request';
       const sid = fromReq ? ((s.songID && s.songID !== '-') ? s.songID : (s.songId || '')) : (s.id && s.id !== '-' ? s.id : (s.songId || ''));
@@ -1797,7 +1796,7 @@
     }
     const qSortFn = (opt) => (a, b) => {
       if (opt === 'artist') return (a.artist || '').localeCompare(b.artist || '', 'th');
-      if (opt === 'key') return String(a.key || '').localeCompare(String(b.key || ''));
+      if (opt === 'key') return lshKeys.order(a.key) - lshKeys.order(b.key);
       if (opt === 'bpm') return (Number(b.bpm) || 0) - (Number(a.bpm) || 0);
       if (opt === 'playCount') return (b.playCount || 0) - (a.playCount || 0);
       if (opt === 'recent') return ((b.updatedAt || 0) - (a.updatedAt || 0)) || String(b.id).localeCompare(String(a.id));
@@ -1813,7 +1812,7 @@
       { const fb = document.querySelector('#lvOv .lv-fbtn'); if (fb) fb.classList.toggle('on', !!o.k || (o.sort && o.sort !== 'title')); }
       const q = (o.q || '').toLowerCase().trim(), my = ++qSeq, tagSel = o.tagF ? o.tagF.sel : null, hasTag = !!(tagSel && tagSel.size);
       let list = lib().filter((s) => s && s.title);
-      if (o.k) { const kp = kPc(o.k); list = list.filter((s) => kPc(s.key) === kp && !kMin(s.key)); }
+      if (o.k) list = list.filter((s) => lshKeys.match(s.key, o.k));
       const by = qSortFn(o.sort);
       if (q) { const p1 = [], p2 = [], p3 = []; list.forEach((s) => { const t = (s.title || '').toLowerCase(), a = (s.artist || '').toLowerCase(); if (t.startsWith(q)) p1.push(s); else if (t.includes(q)) p2.push(s); else if (a.includes(q)) p3.push(s); });
         list = [].concat(p1.sort(by), p2.sort(by), p3.sort(by)); } else list = list.slice().sort(by);
