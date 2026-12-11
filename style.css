@@ -3047,6 +3047,7 @@ nav button .nav-label, nav button.active .nav-label { max-width: none; opacity: 
 nav button:active:not(.active) { background: none; }
 
 /* สวิตช์ในหน้า Live: ปุ่มกลมสีขาวมีเงาแบบ iOS (สีราง = สถานะเดิม) */
+.lv-wsw { flex: none; align-self: flex-start; margin: 4px 0 2px; color: var(--text); text-align: left; } .lv-wsw small { font-size: 13px; font-weight: 400; color: var(--text-2); }
 body .lv-sw { width: 51px; height: 31px; padding: 2px; background: rgba(120,120,128,.32); }
 [data-theme="light"] .lv-sw { background: #E9E9EB; }
 body .lv-sw i { width: 27px; height: 27px; background: #FFFFFF; box-shadow: 0 3px 8px rgba(0,0,0,.15), 0 3px 1px rgba(0,0,0,.06); }
@@ -3055,11 +3056,6 @@ body .lv-sw i { width: 27px; height: 27px; background: #FFFFFF; box-shadow: 0 3p
 body .lv-acts .lv-btn.add, body .lv-acts .lv-btn.req { flex: 1 1 0; min-width: 0; height: 44px; font-size: 15px; font-weight: 600; border-radius: 12px; white-space: nowrap; }
 body .lv-btn.add { background: var(--live); border-color: var(--live); color: var(--live-ink); }
 body .lv-btn.ic { flex: none; width: 44px; height: 44px; padding: 0; }
-.lv-where { display: flex; gap: 2px; padding: 2px; margin: 4px 0 2px; border-radius: 9px; background: var(--surface-2); flex: none; }
-.lv-where button { flex: 1; height: 34px; border: 0; border-radius: 7px; background: transparent; color: var(--text-2); font-family: inherit; font-size: 14px; font-weight: 500; }
-.lv-where button.on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.18); }
-[data-theme="light"] .lv-where button.on { background: #FFFFFF; }
-:not([data-theme="light"]) > body .lv-where button.on { background: var(--surface-3); }
 .lv-inbox { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
 .lv-inbox .t { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .lv-inbox .t b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

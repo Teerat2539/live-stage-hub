@@ -683,6 +683,12 @@
       L.splice(at + 1, 0, song);
       return normalize(L);
     }
+    function opNext(list, song) {   // แทรกเป็นเพลงถัดไปแบบต่อแถว: ต่อท้ายเพลงที่แทรกถัดไปไว้ก่อนหน้า (คิวไม่เด้งรัว)
+      const L = clone(list); let i = L.findIndex((x) => x.status === 'playing'); if (i < 0) return null;
+      while (L[i + 1] && L[i + 1].nx && L[i + 1].type !== 'dummy_end') i++;
+      song.nx = true; L.splice(i + 1, 0, song);
+      return normalize(L);
+    }
     function opKey(list, id, key) { const L = clone(list), x = L.find((y) => y.id === id); if (!x || isMed(x)) return null; x.key = key; return normalize(L); }
 
     // ร่างที่ค้างอยู่ + คิวจริงที่เปลี่ยนสถานะการเล่นไปก่อน → สถานะการเล่นชนะ ลำดับตามร่าง
@@ -1718,15 +1724,15 @@
       const old = $('lvBkList'), top = old ? old.scrollTop : 0;
       el.innerHTML = '<div class="bk-h"><select class="lv-in" id="lvBkSel" aria-label="เลือกลิสต์สำรอง"><option value="">เลือกลิสต์สำรอง…</option>' +
         lists.map((x) => '<option value="' + esc(x.id) + '"' + (x.id === id ? ' selected' : '') + '>' + esc((x.venue || 'ไม่ระบุสถานที่') + ' · ' + (x.date || '-')) + '</option>').join('') + '</select>' +
-        (pl ? '<div class="bk-hint">' + (guest ? 'ดูได้อย่างเดียว' : 'ลากเพลงไปวางในคิว หรือแตะ “+ ถัดไป”') + '</div>' : '') + '</div><div class="bk-list" id="lvBkList">' +
+        (pl ? '<div class="bk-hint">' + (guest ? 'ดูได้อย่างเดียว' : 'กดค้างแล้วลากไปวางในคิว หรือแตะ “+ เพิ่ม”') + '</div>' : '') + '</div><div class="bk-list" id="lvBkList">' +
         (!pl ? '<div class="lv-empty">เลือกลิสต์ที่จะใช้เป็นกองเพลงสำรอง<br>แล้วลากเพลงไปเพิ่มในคิวได้</div>' : !rows.length ? '<div class="lv-empty">ลิสต์นี้ไม่มีเพลงที่เพิ่มได้</div>' :
           rows.map((it, i) => {
             const m = byId.get(String(it.songId)), k = okKey(it.key) || okKey(m.key) || '', s2 = st.get(String(m.id)) || '';
             return '<div class="bk-row' + (s2 ? ' ' + s2 : '') + '" data-sid="' + esc(m.id) + '" data-k="' + esc(k) + '"><span class="n">' + (i + 1) + '</span><span class="t"><b>' + esc(m.title) + '</b><small>' + esc(m.artist && m.artist !== '-' ? m.artist : '') + (k ? ' · คีย์ ' + esc(k) : '') + '</small></span>' +
-              (s2 ? '<em class="bk-tag">' + (s2 === 'q' ? 'อยู่ในคิว' : 'เล่นแล้ว') + '</em>' : '') + (guest ? '' : '<button type="button" class="bk-add" data-a="bkadd">+ ถัดไป</button>') + '</div>';
+              (s2 ? '<em class="bk-tag">' + (s2 === 'q' ? 'อยู่ในคิว' : 'เล่นแล้ว') + '</em>' : '') + (guest ? '' : '<button type="button" class="bk-add" data-a="bkadd">+ เพิ่ม</button>') + '</div>';
           }).join('')) + '</div>';
       const list = $('lvBkList'); if (list) list.scrollTop = top;
-      if (list && rows.length && !guest && window.lshDnD) window.lshDnD.make(list, { group: { name: 'lvb', pull: 'clone', put: false }, sort: false, draggable: '.bk-row', delay: 0, ghostClass: 'lv-sort-ghost', onEnd: () => setTimeout(renderBack, 0) });   // ระหว่างลากข้ามการวาดไป: ปล่อยแล้ววาดป้ายใหม่
+      if (list && rows.length && !guest && window.lshDnD) window.lshDnD.make(list, { group: { name: 'lvb', pull: 'clone', put: false }, sort: false, draggable: '.bk-row', ghostClass: 'lv-sort-ghost', onEnd: () => setTimeout(renderBack, 0) });   // ระหว่างลากข้ามการวาดไป: ปล่อยแล้ววาดป้ายใหม่
     }
     function renderStart(el) {
       let h = '<div class="qs"><div class="qs-msg">ยังไม่มีคิวเพลง' + (canCtl ? ' กรุณาเลือกลิสต์เพลงเพื่อใช้งาน<br>หรือใช้ Quick Live' : '') + '</div>';
@@ -1786,7 +1792,7 @@
       if (guest) return;
       try { if (window.lshChordLookup && window.lshChordLookup.preload) window.lshChordLookup.preload(); } catch (e) {}
       showOv('<div class="lv-sheet tall" data-a="stop-prop"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h4 style="margin:0;font-size:18px">เพิ่มเพลง</h4><div style="display:flex;gap:8px;align-items:center">' + (pc() ? '<button type="button" class="lv-pb" data-a="mdopen" style="margin:0;min-height:40px;padding:0 14px">+ เมดเลย์สด</button>' : '') + '<button type="button" class="lv-x" data-a="ovclose" aria-label="ปิด">✕</button></div></div>' +
-        '<div class="lv-where" role="radiogroup" aria-label="วางเพลงที่">' + [['end', 'ต่อท้ายคิว'], ['next', 'เล่นถัดไป']].map((w) => '<button type="button" role="radio" data-a="where" data-v="' + w[0] + '" aria-checked="' + (addWhere() === w[0]) + '"' + (addWhere() === w[0] ? ' class="on"' : '') + '>' + w[1] + '</button>').join('') + '</div>' +
+        '<button type="button" class="lyc-sw lv-wsw" data-a="where" role="switch" aria-checked="' + (addWhere() === 'next') + '"><span class="lv-sw" aria-checked="' + (addWhere() === 'next') + '" aria-hidden="true" style="pointer-events:none"><i></i></span>แทรกเป็นเพลงถัดไป<small>' + (addWhere() === 'next' ? 'เปิด: ต่อจากเพลงที่แทรกไว้ก่อน' : 'ปิด: ต่อท้ายคิว') + '</small></button>' +
         '<div style="display:flex;flex-direction:column;gap:10px;flex:none"><div class="lv-srow" id="lvQSrow"><div class="lv-sin">' + IC.search + '<input class="lv-in" id="lvQAddQ" type="search" placeholder="ค้นหาชื่อเพลง / ศิลปิน" autocomplete="off"></div><button type="button" class="lv-fbtn" data-a="qopts" aria-label="กรองคีย์ / จัดเรียง">' + IC.sliders + '</button></div>' +
         '<div id="lvQOpts" class="hidden" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><div id="lvQKey" style="display:flex"></div><select class="lv-in" id="lvQSort" aria-label="จัดเรียงโดย" style="height:44px;width:auto;flex:1;min-width:150px;max-width:260px;border-radius:12px"><option value="title">เรียง: ชื่อเพลง</option><option value="artist">เรียง: ศิลปิน</option><option value="key">เรียง: คีย์</option><option value="bpm">เรียง: BPM</option><option value="playCount">เรียง: เล่นบ่อย</option><option value="recent">เรียง: ล่าสุด</option></select></div></div>' +
         '<div class="lv-res" id="lvQRes"></div></div>', 'top', 'qadd', { q: '', k: '', sort: 'title' });
@@ -1838,9 +1844,10 @@
       clearTimeout(timers.mv); timers.mv = setTimeout(() => { if (ui.ov && ui.ov.kind === 'qadd') closeOv(); }, 480);
     }
     // 3.0: เพิ่มเพลงทันที (ต่อท้ายคิว / เล่นถัดไป ตามที่เลือกไว้) + ป้าย "เลิกทำ" · มีร่างค้างอยู่ = ใส่ในร่าง
-    const addWhere = () => { try { return localStorage.getItem('lsh_add_where') === 'next' ? 'next' : 'end'; } catch (e) { return 'end'; } };
+    const showSig = () => (Q.quick ? 'q:' : 's:') + ((Q.songs.find(isSong) || {}).id || '');
+    const addWhere = () => { let s = null; try { s = JSON.parse(localStorage.getItem('lsh_add_where')); } catch (e) {} const g = showSig(); return (s && s.g && (s.g === g || s.g === g.slice(0, 2))) ? s.v : (Q.quick ? 'end' : 'next'); };
     const newSong = (s) => Q.quick ? qSong(s) : Object.assign(songObj(s, 'custom'), { by: me || 'ไม่ระบุ' });
-    function placeAt(list, o, where) { const pl = playingOf(list); return (where === 'next' && pl) ? opInsert(list, o, pl.id) : qAppend(list, o); }
+    function placeAt(list, o, where) { const pl = playingOf(list); return (where === 'next' && pl) ? opNext(list, o) : qAppend(list, o); }
     function commitList(fn) {   // แก้คิวจริงแบบ transaction (ปลอดภัยเมื่อหลายเครื่องแก้พร้อมกัน) · fn คืน null = ไม่ต้องแก้
       if (!qRef) return Promise.resolve(false);
       return qRef.transaction((c) => { if (!c) return; const nl = fn(toArr(c.songs)); if (!nl) return; c.songs = clean(nl); c.rev = (Number(c.rev) || 0) + 1; c.updatedBy = me; c.updatedAt = nowMs(); return c; })
@@ -2198,9 +2205,9 @@
         case 'lystep': lycStep(Number(el.dataset.v)); return true;
         case 'lyblank': lycBlank(); return true;
         case 'savebtn': if (ui.dirty || ui.failed) save(false); else if (!ui.saving) { const o = otherEditor(); lshToast(o ? o + ' กำลังจัดคิวอยู่ (ยังไม่บันทึก) รอให้บันทึกก่อนค่อยแก้คิว' : 'คิวบันทึกล่าสุดแล้ว', o ? 'warn' : 'ok'); } return true;
-        case 'where': lsSave('lsh_add_where', el.dataset.v); document.querySelectorAll('.lv-where button').forEach((b) => { const on = b.dataset.v === el.dataset.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); return true;
+        case 'where': { const on = addWhere() !== 'next'; lsSave('lsh_add_where', JSON.stringify({ v: on ? 'next' : 'end', g: showSig() })); el.setAttribute('aria-checked', on); el.firstChild.setAttribute('aria-checked', on); el.lastChild.textContent = on ? 'เปิด: ต่อจากเพลงที่แทรกไว้ก่อน' : 'ปิด: ต่อท้ายคิว'; return true; }
         case 'qpick': qAddMain(el); return true;
-        case 'bkadd': { if (guest) return true; const r = el.closest('.bk-row'), o = r && bkSong(r.dataset.sid, r.dataset.k); if (o) putSong(o, (L) => placeAt(L, o, 'next'), null, 'เล่นถัดไป: '); return true; }
+        case 'bkadd': { if (guest) return true; const r = el.closest('.bk-row'), o = r && bkSong(r.dataset.sid, r.dataset.k); if (o) addSong(o); return true; }
         case 'qbrkadd': if (ui.ov && !ui.ov.busy && putBreak((L) => addWhere() === 'next' ? (playingOf(L) || {}).id : lastId(L))) { ui.ov.busy = true; qDone(el); } return true;
         case 'qreq': { const r = reqVis().find((x) => String(x.id) === String(el.dataset.id)); if (r && ui.ov && !ui.ov.busy) { ui.ov.busy = true; addSong(songObj(r, 'request'), r); qDone(el); } return true; }
         case 'qpickcat': qAddCat(el); return true;
