@@ -847,13 +847,13 @@
       const p = playingOf(Q.songs), id = p ? p.id : null;
       if (id !== ui.lastPlay) {
         const oldId = ui.lastPlay, oi = oldId != null ? Q.songs.find((x) => String(x.id) === String(oldId)) : null;
-        // ตามเพลงที่เล่น + กำลังดูคอร์ดเพลงที่เพิ่งจบอยู่: ค้างคอร์ดเพลงนั้นไว้ (เฉพาะเพลงล่าสุดเพลงเดียว) จนเพลงใหม่ถูกเลื่อนเกิน 30%
+        // ตามเพลงที่เล่น + เลื่อนอัตโนมัติ + กำลังดูคอร์ดเพลงที่เพิ่งจบ: ค้างคอร์ดเพลงนั้นไว้จนเพลงใหม่ถูกเลื่อนเกิน 30%
+        // 3.24.2: ไม่ได้เลื่อนอัตโนมัติ = ยุบเพลงเก่าทันที แล้วเลื่อนหัวเพลงใหม่ขึ้นบนสุดครั้งเดียว (ยุบระหว่างปัดนิ้วบน iPad ทำให้ตำแหน่งเพี้ยน)
         const dl = dual();
         const kOld = ui.keep;
-        ui.keep = (!D && p && isSong(p) && oi && isSong(oi) && oi.status === 'played' && (dl || (ui.follow && (ui.exId == null || String(ui.exId) === String(oldId))))) ? oi.id : null;
+        ui.keep = (!D && p && isSong(p) && oi && isSong(oi) && oi.status === 'played' && (dl || (ui.follow && ui.asOn && (ui.exId == null || String(ui.exId) === String(oldId))))) ? oi.id : null;
         if (ui.keep == null || String(ui.keep) !== String(kOld)) ui.keepAt = Date.now();   // 3.21.2: เพลงเดิมที่ค้างอยู่แล้ว (จากตอนกดถัดไป) ไม่เริ่มนับ 15 วิ ใหม่
         if (ui.asOn && (ui.keep != null || dl)) asId = String(id);   // เลื่อนอัตโนมัติอยู่: ไม่หยุด เลื่อนต่อผ่านท้ายเพลงเก่าเข้าเพลงใหม่
-        if (!D && ui.keep != null && !ui.asOn && !dl) setTimeout(() => newAtThird(id), 120);   // 3.15: ไม่ได้เลื่อนอัตโนมัติ: เลื่อนให้เห็นหัวเพลงใหม่ที่ 1/3 ของจอ (ยังเห็นท้ายเพลงเก่า)
         ui.lastPlay = id; if (ui.follow) ui.exId = null; if (!D && ui.keep == null) setTimeout(() => { const el = document.querySelector('#lvList .lv-card.playing, #lvList .lv-bar.cur'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 80); prefetch(); }
     }
 
@@ -1105,14 +1105,6 @@
       if (reset && c.animate && !window.lshCalm()) c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 280, easing: 'ease-out' });   // 3.20
     }
     // เพลงที่เพิ่งจบแต่ยังค้างคอร์ดไว้: ใช้ได้เมื่อเปิด "ตามเพลงที่เล่น", เพลงที่เล่นอยู่กำลังเปิดคอร์ดอยู่, และเพลงนั้นยังเป็น "เล่นแล้ว"
-    function newAtThird(id) {
-      if (disposed) return;
-      const pe = visExps().find((e) => String(e.dataset.xid) === String(id) && !e.classList.contains('kept')); if (!pe) return;
-      const sc = pe.closest('.lv-scroll, .lv-lmain, .lv-center'); if (!sc) return;
-      const pv = pe.previousElementSibling, head = pe.closest('.lv-card') || (pv && pv.classList.contains('lv-chead') ? pv : pe);
-      const y = head.getBoundingClientRect().top - sc.getBoundingClientRect().top - sc.clientHeight / 3;
-      if (y > 0) sc.scrollTo({ top: sc.scrollTop + y, behavior: 'smooth' });
-    }
     function keptId(L) {
       if (ui.keep == null || D || (!ui.follow && !dual())) return null;
       const k = L.find((x) => String(x.id) === String(ui.keep)), p = playingOf(L);
